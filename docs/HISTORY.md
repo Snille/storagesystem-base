@@ -12,6 +12,7 @@
 - Checked: 137 tests pass (new: voice list from separate info data, duplicate names, chosen
   voice passed on, unlisted voice refused before synthesis). An isolated local page listed
   the 11 voices of wyoming-tts-serve and sent the chosen voice.
+- Deployed to stack 13 on 2026-11-29; see Status for the digest and live checks.
 
 ## 0.33.1 - 2026-11-29
 

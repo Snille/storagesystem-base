@@ -1,11 +1,23 @@
 # Current status
 
-Reviewed 2026-11-29 against source and live production. Version **0.33.1** is
+Reviewed 2026-11-29 against source and live production. Version **0.34.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.33.1)
+## Latest verification (0.34.0)
+
+Voice picker release. LAN/public health 0.34.0; live audit pass (166 boxes, 262 sessions,
+335 photos, 166 places). `GET /api/manage/speech` lists the 11 voices of wyoming-tts-serve;
+a WAV with `stefan-sauk` came back in about 1.1 s and an unlisted voice is refused (400).
+The "propellrar" / "fem tum" follow-up still answers the 5-inch box; MCP lists its tools.
+`verify-container.ps1` and an audit of a private pre-update copy pass. Image
+`mrsnille/storagesystem-base:0.34.0` / `:latest`, built from `5077b61`, digest
+`sha256:c6775f8953043fab542e8d216349b46e32d6a78dbf55dc5860483b7f1f20e4cd`. Only
+`STORAGE_IMAGE` and the Compose file changed in stack 13. Pre-update backup kept privately
+under `release-0.34.0-20261129`.
+
+## Previous verification (0.33.1)
 
 | Check | Result |
 | --- | --- |
