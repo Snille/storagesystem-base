@@ -6,9 +6,10 @@ Order is suggested. Optional work is not a production blocker.
 
 ## Search follow-up
 
-- [ ] Add bounded per-conversation clarification context through compatible HA/API
+- [x] Add bounded per-conversation clarification context through compatible HA/API
   extensions, with expiry, device isolation and a new button press for each reply.
-  The saved clarification question works; yes/no continuation is not implemented.
+  Delivered in 0.31.0 (`conversationId`, see docs/HISTORY.md). Acceptance on the real
+  satellite is still open under Operational acceptance.
 - [ ] Continue fresh owner/source acceptance after reanalysis, covering ambiguity,
   absent/related objects and real latency. The fourteen owner cases and seven
   supplementary cases are now regression evidence for their frozen snapshot/config.
@@ -26,9 +27,8 @@ and [evaluation evidence](docs/SEMANTIC-EVALUATION.md).
 - [ ] When needed, physically accept location and storage-unit labels from this
   app with the current templates. Live templates/previews and earlier box-label
   acceptance do not prove every new layout on paper.
-- [ ] Remove private migration copies containing credentials (for example ignored
-  `data/migration-2026-10-24/`) only when their retention is no longer needed; the
-  owner decides. The old app `hyllsystem-live` was removed on 2026-11-15.
+- [x] Removed the private migration copies with credentials (`data/migration-2026-10-24/`)
+  on 2026-11-22, by the owner's decision. The old app `hyllsystem-live` was removed on 2026-11-15.
 - [ ] Establish/document the production backup schedule and retention, or verify an
   existing schedule. Manual downloads and pre-release backups do not prove an
   automatic backup policy. Periodically rehearse restoration on an isolated copy.
@@ -48,8 +48,8 @@ and [evaluation evidence](docs/SEMANTIC-EVALUATION.md).
   unit photos and unit labels already exist; a full editor is additional scope.
 - [ ] Continue hands-on inventory/AI review with real photos; keep model suggestions
   editable and require explicit save. Automatic photo-to-box matching is not delivered.
-- [ ] Optional: browser playback/Read answer for typed or dictated questions.
-  Browser microphone input already exists; it does not speak an answer.
+- [x] Read the first web search result aloud in the browser or on an HA media player
+  (source 0.33.0). Still open: deploy, and test a real HA media player.
 
 ## Deferred or separate scope
 

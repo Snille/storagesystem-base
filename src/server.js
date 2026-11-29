@@ -13,6 +13,7 @@ import { SearchHistory } from './search-history.js';
 import { Printing } from './printing.js';
 import { RestoreService } from './restore.js';
 import { PointerLink } from './pointer.js';
+import { SpeechLink } from './speech.js';
 import { InputError, object, text } from './validation.js';
 import { equal, requestKey, publicKey, assetUrl, signature } from './auth.js';
 import { handleMcp } from './mcp.js';
@@ -62,12 +63,13 @@ export function createApp({ store, env = process.env }) {
   const printing = new Printing(inventory, { env });
   const restoring = new RestoreService(store);
   const pointer = new PointerLink(env);
+  const speech = new SpeechLink(env);
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cache-Control', 'no-store');
     // data: and blob: images are for the vendored panorama viewer's icons and loaded panoramas.
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: http: https:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: http: https:; style-src 'self'; script-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     const json = (value, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); };
     try {
       const url = new URL(req.url, 'http://localhost'); const path = url.pathname;
@@ -222,6 +224,12 @@ export function createApp({ store, env = process.env }) {
       }
       if (path === '/api/manage/pointer' && method === 'GET') return json(await pointer.view());
       if (path === '/api/manage/pointer/point-at' && method === 'POST') return json(await pointer.pointAt(object(await body(req))));
+      if (path === '/api/manage/speech' && method === 'GET') return json(await speech.view());
+      if (path === '/api/manage/speech' && method === 'POST') {
+        const audio = await speech.speak(object(await body(req)));
+        if (!audio) return json({ ok: true });
+        res.writeHead(200, { 'Content-Type': 'audio/wav' }); return res.end(audio);
+      }
       if (path === '/api/manage/settings' && method === 'GET') return json(catalog.settings.view());
       if (path === '/api/manage/security' && method === 'GET') return json(catalog.settings.security(env));
       if (path === '/api/manage/security' && method === 'PUT') return json(catalog.settings.saveSecurity(await body(req), env));

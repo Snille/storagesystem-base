@@ -50,7 +50,11 @@ test('ambiguity, explicit equivalent destinations, two-place answers and localiz
   try {
     save('ONE', 'Connector stock', ['connector']);
     save('TWO', 'Connector packs', ['connector']);
-    assert.equal(inventory.previewAnswer('connector').decision, 'clarify');
+    const plain = inventory.previewAnswer('connector');
+    assert.equal(plain.decision, 'clarify');
+    // The question names the choices and drops the word they share.
+    assert.equal(plain.answer, 'I found 2 kinds: stock or packs. Which one do you need?');
+    assert.deepEqual(plain.optionBoxIds, ['ONE', 'TWO']);
     const rule = { id: 'accepted-types', queries: ['connector'], boxIds: ['ONE', 'TWO'], action: 'all' };
     const both = inventory.previewAnswer('connector', { rules: [rule] });
     assert.deepEqual(both.selectedBoxIds, ['ONE', 'TWO']);
@@ -59,7 +63,8 @@ test('ambiguity, explicit equivalent destinations, two-place answers and localiz
     assert.equal(one.selectedBoxIds.length, 1);
     const clarify = { ...rule, action: 'clarify', question: { sv: 'Behöver du en färdig kontakt?', en: 'Do you need a finished connector?' } };
     assert.equal(inventory.previewAnswer('connector', { rules: [clarify] }, 'sv').answer, clarify.question.sv);
-    assert.equal(inventory.previewAnswer('connector', { rules: [clarify] }, 'de').answer, 'Welche Art brauchst du?');
+    // An owner rule without a question in this language falls back to the listed choices.
+    assert.equal(inventory.previewAnswer('connector', { rules: [clarify] }, 'de').answer, 'Ich habe 2 Arten gefunden: stock oder packs. Welche brauchst du?');
     assert.equal(inventory.previewAnswer('connector adapter', { rules: [rule] }).decision, 'no_supported_match');
     assert.equal(inventory.previewAnswer('connector', { rules: [rule, { ...rule, id: 'other' }] }).reason, 'conflicting_rules');
     save('TWO', 'Empty', [], 'No contents');
@@ -188,4 +193,26 @@ test('unverified spellings and unknown qualifiers cannot create object evidence 
     save('SCOPE', 'Empty', [], 'Empty inventory');
     assert.throws(() => inventory.previewAnswer('mikroskob', options), /current inventory/);
   } finally { store.close(); }
+});
+
+test('clarifying questions read inch marks as words and a reply can pick one listed choice', async () => {
+  const { clarifyQuestion, chooseOption } = await import('../src/answer-policy.js');
+  const props = [
+    { boxId: 'P7', label: '7" Propellrar', summary: 'Låda med 7-tums propellrar för stora quad-byggen', itemKeywords: ['propellrar', '7-tum'] },
+    { boxId: 'P3', label: '3" Propellrar', summary: 'Låda med 3-tums propellrar för små quad-byggen', itemKeywords: ['propellrar', '3-tum', 'små quad'] },
+    { boxId: 'P5', label: '5" Propellrar', summary: '5-tums propellrar för mini-quad-byggen', itemKeywords: ['propellrar', '5-tum'] }];
+  assert.equal(clarifyQuestion(props, 'sv'), 'Jag hittade 3 sorter: 7 tum, 3 tum eller 5 tum. Vilken behöver du?');
+  assert.equal(clarifyQuestion(props.slice(0, 1), 'sv'), 'Vilken sort behöver du?');
+  const many = ['Datorskruvar', 'Träskruvar', 'Miniskruvar', 'Skruvsortiment', 'Vinklar'].map(label => ({ label }));
+  assert.equal(clarifyQuestion(many, 'sv'), 'Jag hittade 5 sorter, till exempel Datorskruvar, Träskruvar och Miniskruvar. Vilken behöver du?');
+  const pick = reply => chooseOption(reply, props)?.boxId;
+  assert.equal(pick('fem tum'), 'P5');
+  assert.equal(pick('5 tums propellrar'), 'P5');
+  assert.equal(pick('den andra'), 'P3');
+  assert.equal(pick('den sista'), 'P5');
+  assert.equal(pick('små'), 'P3');
+  // Words every choice shares, unknown numbers and misheard words pick nothing.
+  assert.equal(pick('propellrar'), undefined);
+  assert.equal(pick('en tum'), undefined);
+  assert.equal(pick('Samtidigt'), undefined);
 });

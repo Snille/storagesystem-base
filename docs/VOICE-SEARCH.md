@@ -222,6 +222,13 @@ by itself, at most twice in a row; a button press still starts every new questio
 Test dismissal/repeat behavior so it does not accidentally replay or discard a
 pending clarification.
 
+Since 0.33.0 a clarifying question names its choices ("Jag hittade 3 sorter: 7 tum,
+3 tum eller 5 tum. Vilken behöver du?"), and a reply is first matched against those boxes.
+A misheard reply repeats the question once instead of dropping it. Firmware
+`workshop-voice-agent` 1.9.0 lets a press cancel a question at any stage (wake sound,
+listening, thinking or speaking, also on a remote speaker); a cancelled question never
+starts the automatic follow-up listening. See [History](HISTORY.md).
+
 ## Database decision and actual scale
 
 **Recommendation: retain SQLite for this application. PostgreSQL is not required

@@ -49,10 +49,40 @@ function evidence(query, box) {
 }
 
 const languageText = {
-  en: { no: 'I found no supported match in the inventory.', noFor: terms => `I found no supported match for "${terms}" in the inventory.`, clarify: 'Which type do you need?', at: 'is at' },
-  sv: { no: 'Jag hittar ingen säker träff i inventeringen.', noFor: terms => `Jag hittar ingen säker träff för "${terms}" i inventeringen.`, clarify: 'Vilken sort behöver du?', at: 'finns på' },
-  de: { no: 'Ich finde keinen belegten Treffer im Inventar.', noFor: terms => `Ich finde keinen belegten Treffer für "${terms}" im Inventar.`, clarify: 'Welche Art brauchst du?', at: 'befindet sich bei' }
+  en: { no: 'I found no supported match in the inventory.', noFor: terms => `I found no supported match for "${terms}" in the inventory.`, clarify: 'Which type do you need?', at: 'is at',
+    options: (count, list) => `I found ${count} kinds: ${list}. Which one do you need?`, someOptions: (count, list) => `I found ${count} kinds, for example ${list}. Which one do you need?`, and: 'and', or: 'or', inch: 'inch' },
+  sv: { no: 'Jag hittar ingen säker träff i inventeringen.', noFor: terms => `Jag hittar ingen säker träff för "${terms}" i inventeringen.`, clarify: 'Vilken sort behöver du?', at: 'finns på',
+    options: (count, list) => `Jag hittade ${count} sorter: ${list}. Vilken behöver du?`, someOptions: (count, list) => `Jag hittade ${count} sorter, till exempel ${list}. Vilken behöver du?`, and: 'och', or: 'eller', inch: 'tum' },
+  de: { no: 'Ich finde keinen belegten Treffer im Inventar.', noFor: terms => `Ich finde keinen belegten Treffer für "${terms}" im Inventar.`, clarify: 'Welche Art brauchst du?', at: 'befindet sich bei',
+    options: (count, list) => `Ich habe ${count} Arten gefunden: ${list}. Welche brauchst du?`, someOptions: (count, list) => `Ich habe ${count} Arten gefunden, zum Beispiel ${list}. Welche brauchst du?`, and: 'und', or: 'oder', inch: 'Zoll' }
 };
+const textFor = language => languageText[language] || languageText.en;
+// A label such as 7" Propellrar is read aloud as "7 tum Propellrar".
+const spokenLabel = (label, text) => label.replace(/(\d)\s*(?:"|”|″|'')/g, `$1 ${text.inch} `).replace(/\s+/g, ' ').trim();
+const joinList = (items, word) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${word} ${items.at(-1)}`;
+// One spoken location sentence per box, shared by answers and follow-up replies.
+export function locationAnswer(boxes, language) {
+  const text = textFor(language);
+  return boxes.map(box => `${box.label} ${text.at} ${Object.values(box.location).filter(Boolean).join(', ')}`).join('; ') + '.';
+}
+// A clarifying question names the choices, so the person knows what to answer.
+// Up to four distinct labels are listed; more are summarized with three examples.
+export function clarifyQuestion(boxes, language) {
+  const text = textFor(language);
+  let labels = [...new Set(boxes.map(box => spokenLabel(box.label || '', text)).filter(Boolean))];
+  // "7 tum Propellrar, 3 tum Propellrar" reads better as "7 tum, 3 tum".
+  const shared = labels.length > 1 ? labels[0].toLowerCase().split(' ').filter(word => word !== text.inch.toLowerCase() && labels.every(label => label.toLowerCase().split(' ').includes(word))) : [];
+  const trimmed = labels.map(label => label.split(' ').filter(word => !shared.includes(word.toLowerCase())).join(' '));
+  if (shared.length && trimmed.every(Boolean) && new Set(trimmed).size === trimmed.length) labels = trimmed;
+  if (labels.length < 2) return text.clarify;
+  if (labels.length <= 4) return text.options(labels.length, joinList(labels, text.or));
+  return text.someOptions(labels.length, joinList(labels.slice(0, 3), text.and));
+}
+export const noMatchText = (query, language) => {
+  const text = textFor(language), terms = searchedTerms(query);
+  return terms ? text.noFor(terms) : text.no;
+};
+
 // Speech recognition often mishears, so a no-match answer repeats what was
 // searched for. Keep the original spelling; drop only question filler words.
 export function searchedTerms(query) {
@@ -71,7 +101,6 @@ export function previewAnswerDecision(query, boxes, { semanticMatches = [], thre
   validateAnswerRules(rules);
   if (confirmedIntent !== undefined && (typeof confirmedIntent !== 'string' || !confirmedIntent.trim() || confirmedIntent.length > 2000)) throw new InputError('Invalid confirmed query intent.');
   if (!Array.isArray(identityEvidence) || identityEvidence.length > 25) throw new InputError('Invalid item identity evidence.');
-  const text = languageText[language] || languageText.en;
   const byId = new Map(boxes.map(box => [box.boxId, box]));
   const verified = new Set();
   for (const proof of identityEvidence) {
@@ -109,12 +138,14 @@ export function previewAnswerDecision(query, boxes, { semanticMatches = [], thre
     .sort((a, b) => b.similarity - a.similarity || a.box.boxId.localeCompare(b.box.boxId));
   const matches = [...direct, ...dense.filter(item => !direct.some(d => d.box.boxId === item.box.boxId))].slice(0, 25)
     .map(item => ({ ...item.box, evidence: item.evidence, ...(item.similarity !== undefined ? { similarity: item.similarity } : {}) }));
-  const finish = (decision, selected, reason, rule) => {
+  const finish = (decision, selected, reason, rule, options = []) => {
     const selectedBoxes = selected.map(id => byId.get(id));
-    const answer = decision === 'answer' ? selectedBoxes.map(box => `${box.label} ${text.at} ${Object.values(box.location).filter(Boolean).join(', ')}`).join('; ') + '.'
-      : decision === 'clarify' ? (rule?.question?.[language] || text.clarify)
-      : searchedTerms(query) ? text.noFor(searchedTerms(query)) : text.no;
+    const optionBoxes = options.map(id => byId.get(id)).filter(Boolean);
+    const answer = decision === 'answer' ? locationAnswer(selectedBoxes, language)
+      : decision === 'clarify' ? (rule?.question?.[language] || clarifyQuestion(optionBoxes, language))
+      : noMatchText(query, language);
     return { query, answer, source: 'decision-preview', decision, reason, selectedBoxIds: selected,
+      ...(decision === 'clarify' ? { optionBoxIds: optionBoxes.map(box => box.boxId) } : {}),
       ...(rule ? { ruleId: rule.id } : {}), count: matches.length, matches };
   };
   if (!words(query).length) return finish('no_supported_match', [], 'empty_search_terms');
@@ -126,7 +157,7 @@ export function previewAnswerDecision(query, boxes, { semanticMatches = [], thre
     // Photo-only mentions and low semantic scores cannot authorize a rule.
     const relevant = rule.boxIds.map(id => direct.find(item => item.box.boxId === id));
     if (relevant.some(item => !item)) return finish('clarify', [], 'rule_evidence_missing');
-    if (rule.action === 'clarify') return finish('clarify', [], 'item_type_distinction', rule);
+    if (rule.action === 'clarify') return finish('clarify', [], 'item_type_distinction', rule, rule.boxIds);
     if (rule.action === 'prefer') return finish('answer', rule.boxIds, 'confirmed_preferred_destination', rule);
     if (rule.action === 'all') return finish('answer', rule.boxIds, 'confirmed_compatible_destinations', rule);
     const chosen = direct.find(item => rule.boxIds.includes(item.box.boxId));
@@ -136,14 +167,43 @@ export function previewAnswerDecision(query, boxes, { semanticMatches = [], thre
     const best = direct[0];
     const peers = direct.filter(item => weight[item.evidence] === weight[best.evidence]);
     if (peers.length === 1 || best.evidence === 'identifier') return finish('answer', [best.box.boxId], 'direct_current_evidence');
-    return finish('clarify', [], 'multiple_direct_matches');
+    return finish('clarify', [], 'multiple_direct_matches', undefined, peers.map(item => item.box.boxId));
   }
   if (!thresholds || !dense.length || dense[0].similarity < thresholds.similarity) return finish('no_supported_match', [], 'insufficient_semantic_evidence');
   const competitors = [...scores].filter(([id]) => id !== dense[0].box.boxId).map(([, score]) => score);
   if (!competitors.length) return finish('no_supported_match', [], 'missing_semantic_comparison');
-  if (dense[0].similarity - Math.max(...competitors) < thresholds.margin) return finish('clarify', [], 'semantic_margin');
+  if (dense[0].similarity - Math.max(...competitors) < thresholds.margin) return finish('clarify', [], 'semantic_margin', undefined,
+    dense.filter(item => dense[0].similarity - item.similarity < thresholds.margin).slice(0, 5).map(item => item.box.boxId));
   if (verified.has(dense[0].box.boxId)) return finish('answer', [dense[0].box.boxId], 'verified_semantic_evidence');
   // A score/margin alone cannot establish object identity. Only a trusted
   // application verifier may supply evidence; never accept this from public input.
   return finish('no_supported_match', [], 'unverified_item_identity');
+}
+
+// Spoken numbers and positions in a short reply to a listed choice.
+const numberWords = new Map(Object.entries({ en: 1, ett: 1, one: 1, eins: 1, tva: 2, two: 2, zwei: 2, tre: 3, three: 3, drei: 3,
+  fyra: 4, four: 4, vier: 4, fem: 5, five: 5, funf: 5, sex: 6, six: 6, sechs: 6, sju: 7, seven: 7, sieben: 7,
+  atta: 8, eight: 8, acht: 8, nio: 9, nine: 9, neun: 9, tio: 10, ten: 10, zehn: 10, tolv: 12, twelve: 12, zwolf: 12 }));
+const positionWords = new Map(Object.entries({ forsta: 0, first: 0, erste: 0, ersten: 0, erstes: 0, andra: 1, second: 1, zweite: 1, zweiten: 1,
+  tredje: 2, third: 2, dritte: 2, dritten: 2, fjarde: 3, fourth: 3, vierte: 3, vierten: 3, sista: -1, last: -1, letzte: -1, letzten: -1 }));
+// Pick one of the boxes a clarifying question offered, from the reply alone.
+// Only words that tell the choices apart count; a tie or no such word picks nothing.
+export function chooseOption(reply, boxes) {
+  if (typeof reply !== 'string' || boxes.length < 2) return null;
+  const tokens = normalizedContents(reply).split(' ').filter(Boolean);
+  if (tokens.length <= 4) {
+    const positions = tokens.filter(token => positionWords.has(token)).map(token => positionWords.get(token));
+    if (positions.length === 1) return boxes.at(positions[0]) || null;
+  }
+  const requested = [...new Set(tokens.map(token => numberWords.has(token) ? String(numberWords.get(token)) : token)
+    .filter(token => /^\d/.test(token) || !ignored.has(token)))];
+  const fields = boxes.map(box => normalizedContents([box.label, box.summary, ...(box.itemKeywords || [])].join(' ')).split(' ').filter(Boolean));
+  const hits = word => fields.map(field => field.some(other => /^\d/.test(word) ? other === word : same(word, other)));
+  const scores = boxes.map(() => 0);
+  for (const word of requested) {
+    const found = hits(word);
+    if (found.some(Boolean) && !found.every(Boolean)) found.forEach((hit, index) => { if (hit) scores[index]++; });
+  }
+  const best = Math.max(...scores);
+  return best > 0 && scores.filter(score => score === best).length === 1 ? boxes[scores.indexOf(best)] : null;
 }

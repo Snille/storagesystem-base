@@ -765,5 +765,9 @@ export default {
   "Inventory changed during semantic verification. Try the question again.": "Inventeringen ändrades under den semantiska kontrollen. Försök med frågan igen.",
   "Build the semantic search index": "Bygg det semantiska sökindexet",
   "Verify semantic candidates": "Kontrollera semantiska kandidater",
-  "A rule can prefer one location, accept either location, return two locations, or ask which type you need. Every selected box must still have current evidence for the question.": "En regel kan föredra en plats, godta valfri plats, ange två platser eller fråga vilken typ du behöver. Varje vald låda måste fortfarande ha aktuellt stöd för frågan."
+  "A rule can prefer one location, accept either location, return two locations, or ask which type you need. Every selected box must still have current evidence for the question.": "En regel kan föredra en plats, godta valfri plats, ange två platser eller fråga vilken typ du behöver. Varje vald låda måste fortfarande ha aktuellt stöd för frågan.",
+  "Read aloud": "Läs upp",
+  "Off": "Av",
+  "This browser": "Den här webbläsaren",
+  "Read aloud again": "Läs upp igen"
 };

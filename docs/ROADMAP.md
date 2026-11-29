@@ -10,7 +10,7 @@ outstanding-action list; this page records milestones and boundaries.
 | Photos | Immich live acceptance, album inbox, assignment/release and PhotoPrism adapter fixtures | Real PhotoPrism acceptance |
 | AI | Named connections, task instructions/languages, reviewed editable image drafts/updates, fallback, AI-phrased public answers | Independent identity verification acceptance; optional new model comparisons |
 | Search | Shared lexical mode; explicit shared semantic retrieval/decision mode, saved rules/verifier/threshold controls and owner-case acceptance in source 0.30.0 | Broader fresh acceptance and conversation continuation |
-| Voice | Compatible HA API, isolated real-HA/card acceptance, browser microphone input | Physical speech acceptance, bounded clarification context, optional browser playback; STT normalization deferred |
+| Voice | Compatible HA API, isolated real-HA/card acceptance, browser microphone input | Physical speech acceptance of follow-ups (0.33.0) and read-aloud on HA players; STT normalization deferred |
 | Languages/settings | English/Swedish catalogs, external en/sv/de, independent AI language, appearance, security and maintenance UI | Translation tooling, optional German UI and legacy overrides |
 | Printing | Label-service client, box/location/unit templates, separate print dialog, per-box remembered template; earlier physical box output accepted | Current location/unit template physical acceptance; designer/sheets/QR belong in label-service |
 | Deployment | Docker Hub image, Portainer production since 2026-10-25, updates through 0.30.0, tested backup-copy restores and schema migrations; old system removed 2026-11-15 | External authentication check, recurring backup-policy verification |

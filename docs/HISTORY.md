@@ -1,5 +1,31 @@
 # History
 
+## 0.33.0 - 2026-11-29
+
+- Follow-up questions on the workshop voice device keep their context. The search log
+  showed why they failed: after "propellrar" the device asked "Vilken sort behöver du?"
+  without saying which kinds there were, a misheard reply ("Samtidigt") dropped the
+  question, and "5 tums propellrar" then started over.
+- A clarifying question now names the choices: "Jag hittade 3 sorter: 7 tum, 3 tum eller
+  5 tum. Vilken behöver du?" Words that every choice shares are left out, and an inch mark
+  is read as a word. More than four choices are summarized with three examples. Owner rules
+  keep their own question.
+- A reply is first matched against the offered boxes only. Words that tell them apart count,
+  also spoken numbers ("fem") and positions ("den andra", "den sista"). Then the reply is read
+  with the question, then alone as a new question, then as a narrower set of choices.
+- A reply that finds nothing says so and asks the same question once more, instead of
+  forgetting it. The next unclear reply ends the question.
+- A `clarify` result has `optionBoxIds`. `followUpOf` is unchanged.
+- Optional read-aloud of the first web search result, see README, Read aloud. **This browser**
+  gets a WAV file from a Wyoming text-to-speech server (`TTS_WYOMING_URL`, `TTS_VOICE`).
+  Home Assistant media players speak through `tts.speak` (`HA_URL`, `HA_TOKEN`,
+  `HA_TTS_ENTITY`, optional `HA_MEDIA_PLAYERS`). The choice is kept per browser; Off is the
+  default. The page allows `blob:` audio (`media-src`).
+- Checked: 137 tests pass, including new tests for the listed question, reply matching,
+  repeat-once, the Wyoming WAV path, HA players and the token boundary. A live call to
+  wyoming-tts-serve on 10.0.0.48 returned 2 s of 24 kHz audio in about 1 s, and an isolated
+  local page played it. Not checked: a real HA media player, and the follow-up on the device.
+
 ## 0.32.1 - 2026-11-29
 
 - The ◎ point button sits in the top left corner of the card, so it no longer covers the

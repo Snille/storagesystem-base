@@ -8,7 +8,7 @@ For the next development session, start with [current state and continuation not
 
 This application has been **production since 2026-10-25**. Version **0.32.1** is
 running in Portainer and at `verkstad.snille.net` / `hylla.snille.net`; [VERSION](VERSION)
-is the single application version source (currently **0.32.1**). The previous application was
+is the single application version source (currently **0.33.0**, not yet deployed). The previous application was
 removed on 2026-11-15; its source remains in its own Git repository. This repository has independent Git history.
 
 Implemented: box inventory/session history, Immich album/photo workflows, reviewed
@@ -110,7 +110,7 @@ In the viewer, **Use as card image** saves the displayed image as the box's cove
 
 See [workshop voice flow and proposed semantic design](docs/VOICE-SEARCH.md) for the current button-activated HA/ESPHome/Piper/announcement path, short answers, clarification behavior and the SQLite capacity decision. A [shared decision preview](docs/ANSWER-POLICY.md) combines current literal evidence, supplied semantic candidates and explicit owner rules. `Inventory.verifiedPreviewAnswer` additionally supports an optional bounded local identity check before a semantic-only match can become an answer. An explicitly enabled [semantic runtime preview](docs/SEMANTIC-RUNTIME.md) adds background vectors in a separate SQLite cache, immutable model/content/session binding and native Ollama requests that reject truncation. It is disabled by default; ordinary search has a separate explicit activation switch; the authenticated native tags/embed route was verified from the production container on 2026-10-29. With ordinary semantic search enabled, browser, public search/ask, MCP and HA share supported selections and deterministic location answers; disabled mode retains legacy lexical search and AI answer phrasing. Saved embedding settings and answer-rule editing are available through **Search & answers**; source 0.30.0 includes saved identity/threshold settings. Fourteen owner cases pass across all four transports. Since 0.31.0 a reply to a spoken clarifying question is read together with that question for a short time per satellite (see the `conversationId` field in [Compatibility](docs/COMPATIBILITY.md)). The read-only production measurement on 2026-10-20 found 164 boxes and 293 current photo references; doubling that scale does not require a PostgreSQL migration.
 
-Open **Search & answers → Answer rules** to choose **Use this location** (one preferred box), **Either location is fine**, **Return both locations** (two boxes), or **Ask which type** with a short question. Select current boxes by name/location and save the rule. Rules require current inventory evidence; an unsupported destination cannot create an answer. **Try a question** uses saved rules even with embeddings disabled. It displays the short answer/clarification plus detailed candidates without changing inventory. For example, an explicitly configured network-cable rule can ask whether a finished cable is needed; follow-up conversation is not implemented yet.
+Open **Search & answers → Answer rules** to choose **Use this location** (one preferred box), **Either location is fine**, **Return both locations** (two boxes), or **Ask which type** with a short question. Select current boxes by name/location and save the rule. Rules require current inventory evidence; an unsupported destination cannot create an answer. **Try a question** uses saved rules even with embeddings disabled. It displays the short answer/clarification plus detailed candidates without changing inventory. For example, an explicitly configured network-cable rule can ask whether a finished cable is needed. A spoken reply to a clarifying question is read with that question for one device (see Compatibility, `conversationId`).
 
 Under **Embedding model**, save the native Ollama origin/key, then explicitly **Load saved server models**. Choosing a listed name fills its immutable digest; check dimensions before enabling **Build the semantic search index**. Enabling sends current descriptions to that server and starts background indexing. A model list does not prove embedding support. A blank key retains it; changing server clears it. Configuration changes apply without restarting inventory. In source 0.30.0, the same panel also offers **Item identity verification** with a separate compatible endpoint/key, model, timeout and explicit thresholds. It defaults to disabled with no thresholds; enabling it may send the question and one candidate's bounded current text to that server. Model identity checks can incur provider charges when a paid service is explicitly configured. Enable **Use semantic search in web, API, MCP and Home Assistant** only after checking the preview. No model is chosen automatically. See SEMANTIC-RUNTIME.md for routing, boundaries and API details.
 
@@ -225,6 +225,23 @@ location IDs. A box card whose place has a taught aim gets a **◎** button that
 and a web search points at the first result when its place is taught. The browser talks only
 to this app; the server forwards the request. Searches from HA, REST and MCP do not point from
 here; link them in HA or Node-RED with the `storagesystem_result` event instead.
+
+## Read aloud
+
+Optional. A web search can read its first result aloud: the shared answer, or the box
+name and place. Choose where under **Read aloud** next to the search field; each browser
+remembers its choice, and **Off** is the default. Like the laser, it waits until the
+search has not changed for 1.2 seconds. **Read aloud again** repeats it.
+
+- **This browser** needs `TTS_WYOMING_URL`, a Wyoming text-to-speech server such as
+  wyoming-tts-serve or Piper (`tcp://host:10200`). `TTS_VOICE` picks a voice; empty uses
+  the server's default. No key is needed.
+- **Home Assistant media players** need `HA_URL`, `HA_TOKEN` (a long-lived access token)
+  and `HA_TTS_ENTITY` (for example `tts.piper`). The list shows the available
+  `media_player` entities; `HA_MEDIA_PLAYERS` (comma separated) limits it. The server
+  calls HA's `tts.speak`; the token never reaches the browser.
+
+The browser talks only to this app (`GET`/`POST /api/manage/speech`, management access).
 
 ## Overview and storage-unit photos
 

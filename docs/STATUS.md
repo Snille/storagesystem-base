@@ -5,6 +5,10 @@ published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
+Source **0.33.0** (follow-up questions that name their choices, optional read-aloud) is
+tested offline and with the live TTS server, but is not deployed. Deploying it needs
+the new optional read-aloud environment values in stack 13 if read-aloud is wanted.
+
 ## Latest verification (0.32.1)
 
 CSS-only release (point button moved left). LAN/public health 0.32.1, audit pass (166 boxes),

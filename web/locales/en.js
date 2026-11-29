@@ -771,5 +771,9 @@ export default {
   "Inventory changed during semantic verification. Try the question again.": "Inventory changed during semantic verification. Try the question again.",
   "Build the semantic search index": "Build the semantic search index",
   "Verify semantic candidates": "Verify semantic candidates",
-  "A rule can prefer one location, accept either location, return two locations, or ask which type you need. Every selected box must still have current evidence for the question.": "A rule can prefer one location, accept either location, return two locations, or ask which type you need. Every selected box must still have current evidence for the question."
+  "A rule can prefer one location, accept either location, return two locations, or ask which type you need. Every selected box must still have current evidence for the question.": "A rule can prefer one location, accept either location, return two locations, or ask which type you need. Every selected box must still have current evidence for the question.",
+  "Read aloud": "Read aloud",
+  "Off": "Off",
+  "This browser": "This browser",
+  "Read aloud again": "Read aloud again"
 };

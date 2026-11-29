@@ -20,6 +20,13 @@ services:
       # Optional: Pointer Service (laser pointers). Empty URL turns the link off.
       POINTER_SERVICE_URL: ${POINTER_SERVICE_URL:-}
       POINTER_SERVICE_KEY: ${POINTER_SERVICE_KEY:-}
+      # Optional: read aloud a web search result (see README, Read aloud). Empty = off.
+      TTS_WYOMING_URL: ${TTS_WYOMING_URL:-}
+      TTS_VOICE: ${TTS_VOICE:-}
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      HA_TTS_ENTITY: ${HA_TTS_ENTITY:-}
+      HA_MEDIA_PLAYERS: ${HA_MEDIA_PLAYERS:-}
     volumes:
       - app-data:/data
     restart: unless-stopped

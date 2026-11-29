@@ -185,12 +185,62 @@ ${first.locationId}`;
 }
 
 const normalized = value => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+// Read-aloud of the first result (optional). The server makes the speech: a WAV file for
+// this browser, or HA's tts.speak on a chosen media player. Each browser keeps its own choice.
+let speechReady = false; let speechTimer; let lastSpoken = ''; let speechAudio; let speechText = '';
+async function refreshSpeech() {
+  if (speechReady) return;
+  try {
+    const view = await (await request('speech')).json();
+    const select = $('speak-player'); const saved = localStorage.getItem('speak-player') || '';
+    select.replaceChildren(new Option(t('Off'), ''));
+    if (view.browser) select.append(new Option(t('This browser'), 'browser'));
+    for (const player of view.players) select.append(new Option(player.name, player.id));
+    select.value = [...select.options].some(option => option.value === saved) ? saved : '';
+    $('speak-label').hidden = select.options.length < 2;
+    speechReady = true;
+  } catch { $('speak-label').hidden = true; }
+}
+function stopSpeech() {
+  if (speechAudio) { speechAudio.pause(); URL.revokeObjectURL(speechAudio.src); speechAudio = null; }
+}
+async function speak(text) {
+  const player = $('speak-player').value;
+  if (!player || !text) return;
+  stopSpeech();
+  try {
+    const response = await request('speech', { method: 'POST', body: JSON.stringify({ text, player }) });
+    if (player !== 'browser') return;
+    speechAudio = new Audio(URL.createObjectURL(await response.blob()));
+    await speechAudio.play();
+  } catch (error) { message(error.message, true); }
+}
+// The sentence for the first result: the shared answer, or the box and where it is.
+function spokenResult(answer, first) {
+  if (answer) return answer;
+  return first ? `${first.label}: ${Object.values(first.location || {}).filter(Boolean).join(', ')}.` : '';
+}
+// Like the laser, wait until the search has stopped changing before speaking.
+function speakFirst(query, text) {
+  clearTimeout(speechTimer); speechText = text;
+  $('speak-again').hidden = !$('speak-player').value || !text;
+  if (!query || !text || !$('speak-player').value) return;
+  const wanted = `${$('speak-player').value}\n${query}\n${text}`;
+  if (wanted === lastSpoken) return;
+  speechTimer = setTimeout(() => { lastSpoken = wanted; speak(text); }, 1200);
+}
+$('speak-player').addEventListener('change', () => {
+  localStorage.setItem('speak-player', $('speak-player').value); lastSpoken = ''; stopSpeech();
+  if (!$('speak-player').value) $('speak-again').hidden = true;
+});
+$('speak-again').addEventListener('click', () => speak(speechText));
+
 let renderGeneration = 0;
 async function render() {
   const generation = ++renderGeneration;
   $('search-answer').hidden = true;
   const query = $('search').value.trim(); const location = $('location').value;
-  let visible = boxes;
+  let visible = boxes; let answer = '';
   // Use the application search service for the same matching as REST and MCP.
   if (query) {
     // The management listing includes full box data, but public search may use a different key.
@@ -199,15 +249,16 @@ async function render() {
       const result = await (await request(`search?q=${encodeURIComponent(query)}`)).json();
       visible = result.matches;
       if (generation === renderGeneration && !location && result.source === 'semantic') {
-        $('search-answer').textContent = result.answer; $('search-answer').hidden = false;
+        $('search-answer').textContent = result.answer; $('search-answer').hidden = false; answer = result.answer;
       }
     }
     catch (error) { message(error.message, true); return; }
   }
-  await refreshPointerPlaces();
+  await refreshPointerPlaces(); await refreshSpeech();
   if (generation !== renderGeneration) return;
   visible = visible.filter(b => !location || b.locationId === location);
   pointAtFirst(query, visible[0]);
+  speakFirst(query, spokenResult(answer, visible[0]));
   $('boxes').replaceChildren(); $('empty').hidden = boxes.length > 0;
   $('result-count').textContent = query ? tr('{0} matching “{1}”', tr(visible.length === 1 ? '{0} box' : '{0} boxes', visible.length), query) : tr(visible.length === 1 ? '{0} box' : '{0} boxes', visible.length);
   if (!visible.length && boxes.length) $('boxes').append(element('p', t('No boxes match this search. Try another word or location.'), 'muted'));

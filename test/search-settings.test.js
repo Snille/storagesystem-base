@@ -334,10 +334,23 @@ test('a reply after a clarification is read with the question, per conversation 
   assert.equal((await ask(service, 'rulle', 'satellite-1')).followUpOf, undefined);
   await ask(service, 'Nätverkskabel', 'satellite-1');
   assert.equal((await ask(service, 'rulle', 'satellite-2')).followUpOf, undefined);
+  // A reply that finds nothing (often a misheard word) says so and asks the
+  // same question once more; a second such reply drops the question.
+  result = await ask(service, 'M99', 'satellite-1');
+  assert.equal(result.decision, 'clarify'); assert.equal(result.reason, 'clarification_repeat');
+  assert.equal(result.answer, 'Jag hittar ingen säker träff för "M99" i inventeringen. Ska det vara en färdig kabel?');
+  assert.equal(result.followUpOf, 'Nätverkskabel');
   result = await ask(service, 'M99', 'satellite-1');
   assert.equal(result.decision, 'no_supported_match'); assert.equal(result.followUpOf, undefined);
   assert.equal(result.answer, 'Jag hittar ingen säker träff för "M99" i inventeringen.');
   assert.equal((await ask(service, 'rulle', 'satellite-1')).followUpOf, undefined);
+  // The repeated question still accepts the reply.
+  await ask(service, 'Nätverkskabel', 'satellite-1');
+  assert.equal((await ask(service, 'M98', 'satellite-1')).reason, 'clarification_repeat');
+  result = await ask(service, 'rulle', 'satellite-1');
+  assert.equal(result.decision, 'answer'); assert.equal(result.followUpOf, 'Nätverkskabel');
+  assert.deepEqual(result.matches.map(b => b.boxId), [fixture.boxes[1].boxId]);
+
   const disabled = new SearchService(new Inventory(store), { STORAGE_CLARIFICATION_SECONDS: '0' }); t.after(() => disabled.close());
   await until(() => disabled.status().state === 'ready');
   await ask(disabled, 'Nätverkskabel', 'satellite-1');

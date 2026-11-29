@@ -4,13 +4,14 @@ import { createSemanticRuntime } from './semantic-runtime.js';
 import { InputError, object, text } from './validation.js';
 import { IdentityVerifier } from './identity-verifier.js';
 import { semanticDocument } from './semantic-index.js';
+import { chooseOption, locationAnswer } from './answer-policy.js';
 
 export class SearchService {
   constructor(inventory, env) {
     this.inventory = inventory; this.env = env; this.settings = new SearchSettings(inventory.store, env);
     this.runtime = null; this.active = null; this.transition = null; this.closed = false; this.dirty = false; this.failed = false;
     this.verifier = null; this.verifierRevision = null;
-    // Pending clarifications per voice conversation: id -> { query, expires }.
+    // Pending clarifications per voice conversation: id -> { query, question, optionIds, repeated, expires }.
     this.clarifications = new Map();
     const seconds = Number(env.STORAGE_CLARIFICATION_SECONDS ?? 120);
     this.clarificationMs = Number.isFinite(seconds) && seconds >= 0 ? Math.min(seconds, 3600) * 1000 : 120000;
@@ -77,19 +78,41 @@ export class SearchService {
     const matches = candidates.slice(0, size);
     return { query, count: matches.length, matches, answer: result.answer, source: 'semantic',
       decision: result.decision, reason: result.reason, semanticAvailable: result.retrieval.available,
+      ...(result.decision === 'clarify' ? { optionBoxIds: result.optionBoxIds || [] } : {}),
       ...(!result.retrieval.available ? { fallback: result.retrieval.reason } : {}) };
   }
   async ask(query, language, conversationId) {
     if (!this.settings.config().publicEnabled) return this.inventory.ask(query, language);
     const pending = this.pendingClarification(conversationId);
     if (pending) {
-      // Read a reply together with the question it answers. A reply that does
-      // not settle it is treated as a new question instead.
-      const combined = await this.search(`${pending} ${query}`.slice(0, 2000), 25, language);
-      if (combined.decision === 'answer') return { ...combined, followUpOf: pending };
+      const lang = this.inventory.language(language);
+      const options = pending.optionIds.map(id => this.inventory.get(id, lang)).filter(Boolean);
+      // 1. A short reply that names one of the offered choices ("fem tum", "den andra").
+      const chosen = chooseOption(query, options);
+      if (chosen) return { query, count: 1, matches: [chosen], answer: locationAnswer([chosen], lang), source: 'semantic',
+        decision: 'answer', reason: 'clarification_reply', semanticAvailable: Boolean(this.active), followUpOf: pending.query };
+      // 2. The reply read together with the question it answers.
+      const combinedQuery = `${pending.query} ${query}`.slice(0, 2000);
+      const combined = await this.search(combinedQuery, 25, language);
+      if (combined.decision === 'answer') return { ...combined, query, followUpOf: pending.query };
+      // 3. A reply that is a complete question of its own starts a new topic.
+      const alone = await this.search(query, 25, language);
+      if (alone.decision === 'answer') return alone;
+      if (alone.decision === 'clarify') { this.rememberClarification(conversationId, query, alone); return alone; }
+      // 4. The reply narrowed the choices without settling them.
+      const narrowed = combined.decision === 'clarify' && combined.optionBoxIds?.length > 1
+        && combined.optionBoxIds.length < pending.optionIds.length && combined.optionBoxIds.every(id => pending.optionIds.includes(id));
+      if (narrowed) { this.rememberClarification(conversationId, combinedQuery, combined); return { ...combined, query, followUpOf: pending.query }; }
+      // 5. Nothing usable (often a misheard word): say so and ask the same question once more.
+      if (!pending.repeated && pending.question) {
+        this.rememberClarification(conversationId, pending.query, { answer: pending.question, optionBoxIds: pending.optionIds }, true);
+        return { ...alone, decision: 'clarify', reason: 'clarification_repeat', answer: `${alone.answer} ${pending.question}`,
+          count: options.length, matches: options.slice(0, 25), optionBoxIds: options.map(box => box.boxId), followUpOf: pending.query };
+      }
+      return alone;
     }
     const result = await this.search(query, 25, language);
-    this.rememberClarification(conversationId, result.decision === 'clarify' ? query : null);
+    if (result.decision === 'clarify') this.rememberClarification(conversationId, query, result);
     return result;
   }
   pendingClarification(conversationId) {
@@ -97,12 +120,15 @@ export class SearchService {
     for (const [id, item] of this.clarifications) if (item.expires <= now) this.clarifications.delete(id);
     const item = conversationId && this.clarifications.get(conversationId);
     if (item) this.clarifications.delete(conversationId);
-    return item?.query;
+    return item || null;
   }
-  rememberClarification(conversationId, query) {
+  // Keep the question, the asked text and the offered boxes for one device.
+  rememberClarification(conversationId, query, result, repeated = false) {
     if (!conversationId || !query || !this.clarificationMs) return;
+    this.clarifications.delete(conversationId);
     if (this.clarifications.size >= 200) this.clarifications.delete(this.clarifications.keys().next().value);
-    this.clarifications.set(conversationId, { query, expires: Date.now() + this.clarificationMs });
+    this.clarifications.set(conversationId, { query, question: result.answer || '', optionIds: result.optionBoxIds || [],
+      repeated, expires: Date.now() + this.clarificationMs });
   }
   async preview(input, language) {
     object(input); text(input.query, 'query');
