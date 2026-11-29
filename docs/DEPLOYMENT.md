@@ -17,7 +17,7 @@ counts and pre-update backup evidence are in the
 | Management | `STORAGE_MANAGEMENT_ACCESS=open`, explicit `APP_ALLOWED_HOSTS`; trusted LAN and external Authelia |
 | HA/MCP | Existing public address and public API key retained at cutover |
 | Laser pointer | Pointer Service stack through `POINTER_SERVICE_URL` (no key) |
-| Read-aloud | Browser playback through `TTS_WYOMING_URL=tcp://10.0.0.48:10200` (wyoming-tts-serve); HA players not configured |
+| Read-aloud | Browser playback through `TTS_WYOMING_URL=tcp://10.0.0.48:10200` (wyoming-tts-serve), default voice `TTS_VOICE=katarina-ewerlof`; HA players not configured |
 | Printing | Separate label-service stack, `http://10.0.0.25:3230`, own client key |
 | Image AI and legacy answer phrasing | Configured OmniRoute `cx/gpt-6-luna`, fallback Ollama01 `qwen3-vl:8b-instruct-16k` |
 | Semantic runtime | Ordinary search enabled; BGE-M3 native embeddings and Qwen identity verification on Ollama01; 166/166 current |
