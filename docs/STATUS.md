@@ -1,11 +1,21 @@
 # Current status
 
-Reviewed 2026-11-29 against source and live production. Version **0.34.0** is
+Reviewed 2026-11-29 against source and live production. Version **0.34.1** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.34.0)
+## Latest verification (0.34.1)
+
+Layout-only release (point button in front of the place text). LAN/public health 0.34.1;
+live audit pass (166 boxes, 263 sessions, 337 photos, 166 places); the served stylesheet has
+the new button position; pointer link available; default voice `katarina-ewerlof` kept.
+`verify-container.ps1` and an audit of a private pre-update copy pass. Image built from
+`16ce41a`, digest `sha256:18765b310a19e3b78d6e6d2481c7aa6f68e6b4c5dd003aaab069ad865f4e4a40`.
+Only `STORAGE_IMAGE` and the Compose file changed in stack 13. Pre-update backup kept
+privately under `release-0.34.1-20261129`.
+
+## Previous verification (0.34.0)
 
 Voice picker release. LAN/public health 0.34.0; live audit pass (166 boxes, 262 sessions,
 335 photos, 166 places). `GET /api/manage/speech` lists the 11 voices of wyoming-tts-serve;
