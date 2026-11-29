@@ -1,11 +1,18 @@
 # Current status
 
-Reviewed 2026-11-29 against source and live production. Version **0.32.0** is
+Reviewed 2026-11-29 against source and live production. Version **0.32.1** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.32.0)
+## Latest verification (0.32.1)
+
+CSS-only release (point button moved left). LAN/public health 0.32.1, audit pass (166 boxes),
+pointer link 58 taught places. Image built from `cc1064f`, digest
+`sha256:cc0d0a1a63657fc30bab0d60249c0ef7213835b0a3120ff3e8fca0d164af1144`. Only `STORAGE_IMAGE`
+changed in stack 13. Pre-update backup kept privately under `release-0.32.1-20261129`.
+
+## Previous verification (0.32.0)
 
 | Check | Result |
 | --- | --- |
