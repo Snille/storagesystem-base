@@ -1,11 +1,27 @@
 # Current status
 
-Reviewed 2026-10-30 against source and live production. Version **0.31.0** is
+Reviewed 2026-11-29 against source and live production. Version **0.32.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.31.0)
+## Latest verification (0.32.0)
+
+| Check | Result |
+| --- | --- |
+| LAN/public health | 0.32.0 on LAN, verkstad.snille.net and hylla.snille.net |
+| Main audit | Pass before and after: schema 4; 166 boxes, 262 sessions, 335 photo references, 166 positions |
+| Private data copy | New image audits a pre-update production copy without errors |
+| Pointer link | `GET /api/manage/pointer`: enabled, available, 58 taught places |
+| Automated checks | All 130 tests pass; isolated container check passes |
+
+Image `mrsnille/storagesystem-base:0.32.0` / `:latest`, built from `dceff86`, digest
+`sha256:c02b91ced7f4cfdb7eaf2caca9603c6013390967ba82fd5cc27d38d6952c2d15`. Stack 13 got
+the 0.32.0 Compose file, `STORAGE_IMAGE` and `POINTER_SERVICE_URL`; other values kept.
+Pre-update backup kept privately under `release-0.32.0-20261129`. A real laser move from
+the web page is not yet confirmed by the owner.
+
+## Previous verification (0.31.0)
 
 | Check | Result |
 | --- | --- |
