@@ -234,8 +234,9 @@ remembers its choice, and **Off** is the default. Like the laser, it waits until
 search has not changed for 1.2 seconds. **Read aloud again** repeats it.
 
 - **This browser** needs `TTS_WYOMING_URL`, a Wyoming text-to-speech server such as
-  wyoming-tts-serve or Piper (`tcp://host:10200`). `TTS_VOICE` picks a voice; empty uses
-  the server's default. No key is needed.
+  wyoming-tts-serve or Piper (`tcp://host:10200`). No key is needed. A **Voice** list
+  next to it shows the server's voices; each browser remembers its choice. `TTS_VOICE`
+  sets the default voice; empty uses the server's default.
 - **Home Assistant media players** need `HA_URL`, `HA_TOKEN` (a long-lived access token)
   and `HA_TTS_ENTITY` (for example `tts.piper`). The list shows the available
   `media_player` entities; `HA_MEDIA_PLAYERS` (comma separated) limits it. The server

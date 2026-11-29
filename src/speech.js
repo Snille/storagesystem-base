@@ -31,11 +31,12 @@ export function wav(pcm, { rate, width, channels }) {
 }
 
 // Wyoming events are a JSON header line, then optional data and payload bytes.
-export function wyomingSynthesize({ host, port }, text, voice, timeoutMs) {
+// handle(type, data, payload) returns undefined to keep reading, or { value } / { error } to stop.
+function wyomingExchange({ host, port }, event, handle, timeoutMs) {
   return new Promise((resolve, reject) => {
     const socket = connect({ host, port });
-    let buffer = Buffer.alloc(0), format = null, size = 0, done = false;
-    const chunks = [];
+    let buffer = Buffer.alloc(0), done = false;
+    const invalid = () => new InputError('The text-to-speech service returned an invalid response.', 502);
     const finish = (error, value) => {
       if (done) return; done = true; socket.destroy();
       error ? reject(error) : resolve(value);
@@ -43,44 +44,69 @@ export function wyomingSynthesize({ host, port }, text, voice, timeoutMs) {
     socket.setTimeout(timeoutMs, () => finish(new InputError('The text-to-speech service did not answer.', 502)));
     socket.on('error', () => finish(new InputError('The text-to-speech service did not answer.', 502)));
     socket.on('close', () => finish(new InputError('The text-to-speech service closed the connection.', 502)));
-    socket.on('connect', () => {
-      const data = { text, ...(voice ? { voice: { name: voice } } : {}) };
-      socket.write(`${JSON.stringify({ type: 'synthesize', data })}\n`);
-    });
+    socket.on('connect', () => socket.write(`${JSON.stringify(event)}\n`));
     socket.on('data', bytes => {
       buffer = Buffer.concat([buffer, bytes]);
+      if (buffer.length > MAX_AUDIO + 65536) return finish(new InputError('The spoken answer is too long.', 502));
       while (!done) {
         const end = buffer.indexOf(10);
         if (end < 0) return;
         let header;
-        try { header = JSON.parse(buffer.subarray(0, end).toString('utf8')); }
-        catch { return finish(new InputError('The text-to-speech service returned an invalid response.', 502)); }
+        try { header = JSON.parse(buffer.subarray(0, end).toString('utf8')); } catch { return finish(invalid()); }
         const dataLength = Number(header.data_length) || 0, payloadLength = Number(header.payload_length) || 0;
         if (buffer.length < end + 1 + dataLength + payloadLength) return;
         let data = header.data || {};
         if (dataLength) {
-          try { data = { ...data, ...JSON.parse(buffer.subarray(end + 1, end + 1 + dataLength).toString('utf8')) }; }
-          catch { return finish(new InputError('The text-to-speech service returned an invalid response.', 502)); }
+          try { data = { ...data, ...JSON.parse(buffer.subarray(end + 1, end + 1 + dataLength).toString('utf8')) }; } catch { return finish(invalid()); }
         }
         const payload = buffer.subarray(end + 1 + dataLength, end + 1 + dataLength + payloadLength);
         buffer = buffer.subarray(end + 1 + dataLength + payloadLength);
-        if (header.type === 'error') return finish(new InputError('The text-to-speech service refused the text.', 502));
-        if (header.type === 'audio-start' || (header.type === 'audio-chunk' && !format)) {
-          format = { rate: Number(data.rate), width: Number(data.width), channels: Number(data.channels) };
-          if (![format.rate, format.width, format.channels].every(n => Number.isInteger(n) && n > 0)) return finish(new InputError('The text-to-speech service returned an invalid response.', 502));
-        }
-        if (header.type === 'audio-chunk') {
-          size += payload.length;
-          if (size > MAX_AUDIO) return finish(new InputError('The spoken answer is too long.', 502));
-          chunks.push(Buffer.from(payload));
-        }
-        if (header.type === 'audio-stop') {
-          if (!format || !size) return finish(new InputError('The text-to-speech service returned no audio.', 502));
-          return finish(null, wav(Buffer.concat(chunks), format));
-        }
+        let outcome;
+        try { outcome = handle(header.type, data, payload); } catch (error) { return finish(error instanceof InputError ? error : invalid()); }
+        if (outcome) return outcome.error ? finish(outcome.error) : finish(null, outcome.value);
       }
     });
   });
+}
+
+export function wyomingSynthesize(target, text, voice, timeoutMs) {
+  let format = null, size = 0;
+  const chunks = [];
+  const invalid = () => ({ error: new InputError('The text-to-speech service returned an invalid response.', 502) });
+  return wyomingExchange(target, { type: 'synthesize', data: { text, ...(voice ? { voice: { name: voice } } : {}) } }, (type, data, payload) => {
+    if (type === 'error') return { error: new InputError('The text-to-speech service refused the text.', 502) };
+    if (type === 'audio-start' || (type === 'audio-chunk' && !format)) {
+      format = { rate: Number(data.rate), width: Number(data.width), channels: Number(data.channels) };
+      if (![format.rate, format.width, format.channels].every(n => Number.isInteger(n) && n > 0)) return invalid();
+    }
+    if (type === 'audio-chunk') {
+      size += payload.length;
+      if (size > MAX_AUDIO) return { error: new InputError('The spoken answer is too long.', 502) };
+      chunks.push(Buffer.from(payload));
+    }
+    if (type === 'audio-stop') {
+      if (!format || !size) return { error: new InputError('The text-to-speech service returned no audio.', 502) };
+      return { value: wav(Buffer.concat(chunks), format) };
+    }
+  }, timeoutMs);
+}
+
+// The voices the Wyoming server offers, from its describe/info exchange.
+export function wyomingVoices(target, timeoutMs) {
+  return wyomingExchange(target, { type: 'describe' }, (type, data) => {
+    if (type !== 'info') return undefined;
+    const voices = [];
+    for (const program of Array.isArray(data.tts) ? data.tts : []) {
+      for (const voice of Array.isArray(program?.voices) ? program.voices : []) {
+        const name = typeof voice?.name === 'string' ? voice.name.trim() : '';
+        if (name && name.length <= 120 && !voices.some(item => item.name === name)) {
+          voices.push({ name, description: String(voice.description || '').slice(0, 200),
+            languages: (Array.isArray(voice.languages) ? voice.languages : []).filter(l => typeof l === 'string').slice(0, 10) });
+        }
+      }
+    }
+    return { value: voices.sort((x, y) => x.name.localeCompare(y.name)).slice(0, 200) };
+  }, timeoutMs);
 }
 
 export class SpeechLink {
@@ -105,12 +131,15 @@ export class SpeechLink {
     if (!response.ok) throw new InputError('Home Assistant refused the request.', 502);
     try { return JSON.parse(await response.text() || 'null'); } catch { throw new InputError('Home Assistant returned an invalid response.', 502); }
   }
-  // Where an answer can be read aloud. A short cache keeps searching cheap.
+  // Where an answer can be read aloud, and the browser voices. A short cache keeps searching cheap.
   async view() {
+    if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
     const players = [];
-    let available = true;
+    let available = true, voices = [];
+    if (this.wyoming) {
+      try { voices = await wyomingVoices(this.wyoming, Math.min(this.timeoutMs, 5000)); } catch { voices = []; }
+    }
     if (this.haEnabled) {
-      if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
       try {
         const states = await this.ha('/api/states');
         for (const state of Array.isArray(states) ? states : []) {
@@ -122,8 +151,9 @@ export class SpeechLink {
         players.sort((a, b) => a.name.localeCompare(b.name));
       } catch { available = false; }
     }
-    const value = { browser: Boolean(this.wyoming), homeAssistant: this.haEnabled, available, players };
-    if (this.haEnabled) this.cache = { at: Date.now(), value };
+    const value = { browser: Boolean(this.wyoming), homeAssistant: this.haEnabled, available, players,
+      voices: voices.map(voice => voice.name), defaultVoice: this.voice };
+    if (this.wyoming || this.haEnabled) this.cache = { at: Date.now(), value };
     return value;
   }
   // Returns WAV bytes for the browser, or null once a media player was told to speak.
@@ -134,7 +164,10 @@ export class SpeechLink {
     if (text.length > MAX_TEXT) throw new InputError('The text is too long to read aloud.');
     if (player === 'browser') {
       if (!this.wyoming) throw new InputError('Reading aloud in the browser is not configured.', 503);
-      return wyomingSynthesize(this.wyoming, text, this.voice, this.timeoutMs);
+      // A chosen voice must be one the server lists; empty means TTS_VOICE or the server default.
+      const voice = typeof input?.voice === 'string' ? input.voice.trim() : '';
+      if (voice && !(await this.view()).voices.includes(voice)) throw new InputError('Choose a listed voice.');
+      return wyomingSynthesize(this.wyoming, text, voice || this.voice, this.timeoutMs);
     }
     if (!this.haEnabled) throw new InputError('Home Assistant players are not configured.', 503);
     if (!(await this.view()).players.some(item => item.id === player)) throw new InputError('Choose a listed player.');

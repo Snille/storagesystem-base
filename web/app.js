@@ -187,7 +187,10 @@ ${first.locationId}`;
 const normalized = value => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 // Read-aloud of the first result (optional). The server makes the speech: a WAV file for
 // this browser, or HA's tts.speak on a chosen media player. Each browser keeps its own choice.
-let speechReady = false; let speechTimer; let lastSpoken = ''; let speechAudio; let speechText = '';
+let speechReady = false; let speechTimer; let lastSpoken = ''; let speechAudio; let speechText = ''; let speechVoices = 0;
+// "stefan-sauk" is shown as "Stefan Sauk"; the value sent stays the server's name.
+const voiceName = name => name.split(/[-_]+/).filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
+function showVoice() { $('speak-voice-label').hidden = $('speak-player').value !== 'browser' || speechVoices < 2; }
 async function refreshSpeech() {
   if (speechReady) return;
   try {
@@ -198,6 +201,13 @@ async function refreshSpeech() {
     for (const player of view.players) select.append(new Option(player.name, player.id));
     select.value = [...select.options].some(option => option.value === saved) ? saved : '';
     $('speak-label').hidden = select.options.length < 2;
+    // Voices of the browser path; the default is TTS_VOICE or the server's own default.
+    const voice = $('speak-voice'); const savedVoice = localStorage.getItem('speak-voice') || '';
+    voice.replaceChildren(new Option(view.defaultVoice ? tr('Default voice ({0})', voiceName(view.defaultVoice)) : t('Default voice'), ''));
+    for (const name of view.voices || []) voice.append(new Option(voiceName(name), name));
+    voice.value = [...voice.options].some(option => option.value === savedVoice) ? savedVoice : '';
+    speechVoices = (view.voices || []).length;
+    showVoice();
     speechReady = true;
   } catch { $('speak-label').hidden = true; }
 }
@@ -209,7 +219,8 @@ async function speak(text) {
   if (!player || !text) return;
   stopSpeech();
   try {
-    const response = await request('speech', { method: 'POST', body: JSON.stringify({ text, player }) });
+    const voice = player === 'browser' ? $('speak-voice').value : '';
+    const response = await request('speech', { method: 'POST', body: JSON.stringify({ text, player, ...(voice ? { voice } : {}) }) });
     if (player !== 'browser') return;
     speechAudio = new Audio(URL.createObjectURL(await response.blob()));
     await speechAudio.play();
@@ -225,13 +236,18 @@ function speakFirst(query, text) {
   clearTimeout(speechTimer); speechText = text;
   $('speak-again').hidden = !$('speak-player').value || !text;
   if (!query || !text || !$('speak-player').value) return;
-  const wanted = `${$('speak-player').value}\n${query}\n${text}`;
+  const wanted = `${$('speak-player').value}\n${$('speak-voice').value}\n${query}\n${text}`;
   if (wanted === lastSpoken) return;
   speechTimer = setTimeout(() => { lastSpoken = wanted; speak(text); }, 1200);
 }
 $('speak-player').addEventListener('change', () => {
-  localStorage.setItem('speak-player', $('speak-player').value); lastSpoken = ''; stopSpeech();
+  localStorage.setItem('speak-player', $('speak-player').value); lastSpoken = ''; stopSpeech(); showVoice();
   if (!$('speak-player').value) $('speak-again').hidden = true;
+});
+// A new voice is heard at once on the current result.
+$('speak-voice').addEventListener('change', () => {
+  localStorage.setItem('speak-voice', $('speak-voice').value); lastSpoken = '';
+  if (speechText) speak(speechText);
 });
 $('speak-again').addEventListener('click', () => speak(speechText));
 

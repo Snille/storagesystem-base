@@ -775,5 +775,8 @@ export default {
   "Read aloud": "Read aloud",
   "Off": "Off",
   "This browser": "This browser",
-  "Read aloud again": "Read aloud again"
+  "Read aloud again": "Read aloud again",
+  "Voice": "Voice",
+  "Default voice": "Default voice",
+  "Default voice ({0})": "Default voice ({0})"
 };

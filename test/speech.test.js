@@ -17,7 +17,15 @@ async function fakeWyoming(t, { fail = false } = {}) {
     socket.on('data', bytes => {
       text += bytes.toString('utf8');
       if (!text.includes('\n')) return;
-      requests.push(JSON.parse(text.slice(0, text.indexOf('\n'))));
+      const event = JSON.parse(text.slice(0, text.indexOf('\n')));
+      requests.push(event);
+      if (event.type === 'describe') {
+        // Newer Wyoming sends the info data as separate bytes after the header line.
+        const info = Buffer.from(JSON.stringify({ tts: [{ name: 'fake', voices: [
+          { name: 'stefan-sauk', languages: ['sv'] }, { name: 'ebba-busch', languages: ['sv'] }, { name: 'stefan-sauk' }] }] }));
+        socket.end(Buffer.concat([Buffer.from(`${JSON.stringify({ type: 'info', data_length: info.length })}\n`), info]));
+        return;
+      }
       if (fail) { socket.write(`${JSON.stringify({ type: 'error', data: { text: 'no' } })}\n`); return; }
       const format = { rate: 22050, width: 2, channels: 1 };
       const data = Buffer.from(JSON.stringify(format));
@@ -65,7 +73,7 @@ const post = body => ({ method: 'POST', headers: { 'content-type': 'application/
 
 test('read-aloud is off without configuration and needs management access', async t => {
   const request = await setup(t, {});
-  assert.deepEqual(await (await request('/api/manage/speech')).json(), { browser: false, homeAssistant: false, available: true, players: [] });
+  assert.deepEqual(await (await request('/api/manage/speech')).json(), { browser: false, homeAssistant: false, available: true, players: [], voices: [], defaultVoice: '' });
   assert.equal((await request('/api/manage/speech', post({ text: 'Hej', player: 'browser' }))).status, 503);
   assert.equal((await request('/api/manage/speech', post({ text: 'Hej', player: 'media_player.workshop' }))).status, 503);
   assert.equal((await request('/api/manage/speech', { headers: { 'x-api-key': 'public-test-key' } })).status, 401);
@@ -74,13 +82,22 @@ test('read-aloud is off without configuration and needs management access', asyn
 test('the browser gets a WAV file made by the Wyoming server', async t => {
   const wyoming = await fakeWyoming(t);
   const request = await setup(t, { TTS_WYOMING_URL: wyoming.url, TTS_VOICE: 'lisa' });
-  assert.equal((await (await request('/api/manage/speech')).json()).browser, true);
+  const view = await (await request('/api/manage/speech')).json();
+  assert.equal(view.browser, true); assert.equal(view.defaultVoice, 'lisa');
+  // Voices come from the server's describe/info, sorted and without duplicates.
+  assert.deepEqual(view.voices, ['ebba-busch', 'stefan-sauk']);
   const response = await request('/api/manage/speech', post({ text: '  Lödkolv finns på   Bänk 3. ', player: 'browser' }));
   assert.equal(response.status, 200); assert.equal(response.headers.get('content-type'), 'audio/wav');
   const audio = Buffer.from(await response.arrayBuffer());
   assert.equal(audio.subarray(0, 4).toString(), 'RIFF'); assert.equal(audio.readUInt32LE(24), 22050);
   assert.equal(audio.readUInt32LE(40), 6); assert.deepEqual([...audio.subarray(44)], [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(wyoming.requests, [{ type: 'synthesize', data: { text: 'Lödkolv finns på Bänk 3.', voice: { name: 'lisa' } } }]);
+  assert.deepEqual(wyoming.requests.filter(r => r.type === 'synthesize'), [{ type: 'synthesize', data: { text: 'Lödkolv finns på Bänk 3.', voice: { name: 'lisa' } } }]);
+  // A chosen voice is passed on; an unlisted one is refused before any synthesis.
+  assert.equal((await request('/api/manage/speech', post({ text: 'Hej', player: 'browser', voice: 'stefan-sauk' }))).status, 200);
+  assert.deepEqual(wyoming.requests.at(-1).data.voice, { name: 'stefan-sauk' });
+  const before = wyoming.requests.length;
+  assert.equal((await request('/api/manage/speech', post({ text: 'Hej', player: 'browser', voice: 'someone-else' }))).status, 400);
+  assert.equal(wyoming.requests.length, before);
   assert.equal((await request('/api/manage/speech', post({ text: '', player: 'browser' }))).status, 400);
   assert.equal((await request('/api/manage/speech', post({ text: 'x'.repeat(601), player: 'browser' }))).status, 400);
 });
@@ -97,7 +114,7 @@ test('Home Assistant players are listed and speak through tts.speak with the tok
   const request = await setup(t, { HA_URL: `${ha.url}/`, HA_TOKEN: 'ha-test-token', HA_TTS_ENTITY: 'tts.tts_serve' });
   const view = await (await request('/api/manage/speech')).json();
   assert.deepEqual(view, { browser: false, homeAssistant: true, available: true,
-    players: [{ id: 'media_player.office', name: 'Office' }, { id: 'media_player.workshop', name: 'Workshop' }] });
+    players: [{ id: 'media_player.office', name: 'Office' }, { id: 'media_player.workshop', name: 'Workshop' }], voices: [], defaultVoice: '' });
   assert.ok(!JSON.stringify(view).includes('ha-test-token'));
   const response = await request('/api/manage/speech', post({ text: 'Hej', player: 'media_player.workshop' }));
   assert.equal(response.status, 200); assert.deepEqual(await response.json(), { ok: true });

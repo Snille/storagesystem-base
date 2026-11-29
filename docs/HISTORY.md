@@ -1,5 +1,18 @@
 # History
 
+## 0.34.0 - 2026-11-29
+
+- A **Voice** list next to **Read aloud** on the search page, shown when **This browser** is
+  chosen. It lists the voices the Wyoming server reports (`describe`/`info`), with readable
+  names ("stefan-sauk" is shown as "Stefan Sauk"). Each browser remembers its voice; a new
+  voice reads the current result again at once. **Default voice** uses `TTS_VOICE` or the
+  server's own default.
+- `GET /api/manage/speech` also returns `voices` and `defaultVoice`. `POST` accepts an
+  optional `voice`, which must be a listed voice. The view, with voices, is cached for 30 s.
+- Checked: 137 tests pass (new: voice list from separate info data, duplicate names, chosen
+  voice passed on, unlisted voice refused before synthesis). An isolated local page listed
+  the 11 voices of wyoming-tts-serve and sent the chosen voice.
+
 ## 0.33.1 - 2026-11-29
 
 - A reply to a clarifying question is matched on the box label first, then its keywords,

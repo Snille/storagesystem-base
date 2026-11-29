@@ -769,5 +769,8 @@ export default {
   "Read aloud": "Läs upp",
   "Off": "Av",
   "This browser": "Den här webbläsaren",
-  "Read aloud again": "Läs upp igen"
+  "Read aloud again": "Läs upp igen",
+  "Voice": "Röst",
+  "Default voice": "Standardröst",
+  "Default voice ({0})": "Standardröst ({0})"
 };
