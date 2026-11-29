@@ -1,5 +1,10 @@
 # History
 
+## 0.32.1 - 2026-11-29
+
+- The ◎ point button sits in the top left corner of the card, so it no longer covers the
+  green analysis check on the card photo.
+
 ## 0.32.0 - 2026-11-29
 
 - Optional link to [Pointer Service](https://github.com/Snille/pointer-service), which shows
