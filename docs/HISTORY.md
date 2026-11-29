@@ -1,5 +1,12 @@
 # History
 
+## 0.34.1 - 2026-11-29
+
+- The ◎ point button sits at the bottom of the card, in front of the place text, instead of
+  in the top left corner over the photo. The place text moves right to make room. Checked on
+  an isolated local page with a fake Pointer Service: the button and the text line are
+  centred within 1 px.
+
 ## 0.34.0 - 2026-11-29
 
 - A **Voice** list next to **Read aloud** on the search page, shown when **This browser** is

@@ -297,7 +297,8 @@ async function render() {
       const point = element('button', '◎', 'point-button quiet'); point.type = 'button';
       point.title = t('Point at this place'); point.setAttribute('aria-label', tr('Point at the place of {0}', box.label));
       point.addEventListener('click', () => pointAt(box.locationId));
-      wrap.append(point);
+      // The button sits in front of the place text at the bottom of the card.
+      wrap.classList.add('pointable'); wrap.append(point);
     }
     $('boxes').append(wrap);
   }
