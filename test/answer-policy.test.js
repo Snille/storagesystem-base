@@ -199,12 +199,15 @@ test('clarifying questions read inch marks as words and a reply can pick one lis
   const { clarifyQuestion, chooseOption } = await import('../src/answer-policy.js');
   const props = [
     { boxId: 'P7', label: '7" Propellrar', summary: 'Låda med 7-tums propellrar för stora quad-byggen', itemKeywords: ['propellrar', '7-tum'] },
-    { boxId: 'P3', label: '3" Propellrar', summary: 'Låda med 3-tums propellrar för små quad-byggen', itemKeywords: ['propellrar', '3-tum', 'små quad'] },
+    // As in production: the 3-inch summary names shelf 5, which must not win "fem tum".
+    { boxId: 'P3', label: '3" Propellrar', summary: 'Låda med 3-tums propellrar för små quad-byggen, placerad på G-hylla 5, plats 1.', itemKeywords: ['propellrar', '3-tum', 'små quad'] },
     { boxId: 'P5', label: '5" Propellrar', summary: '5-tums propellrar för mini-quad-byggen', itemKeywords: ['propellrar', '5-tum'] }];
   assert.equal(clarifyQuestion(props, 'sv'), 'Jag hittade 3 sorter: 7 tum, 3 tum eller 5 tum. Vilken behöver du?');
   assert.equal(clarifyQuestion(props.slice(0, 1), 'sv'), 'Vilken sort behöver du?');
   const many = ['Datorskruvar', 'Träskruvar', 'Miniskruvar', 'Skruvsortiment', 'Vinklar'].map(label => ({ label }));
   assert.equal(clarifyQuestion(many, 'sv'), 'Jag hittade 5 sorter, till exempel Datorskruvar, Träskruvar och Miniskruvar. Vilken behöver du?');
+  // With more than four choices only three are spoken, so "den sista" is the third.
+  assert.equal(chooseOption('den sista', many)?.label, 'Miniskruvar');
   const pick = reply => chooseOption(reply, props)?.boxId;
   assert.equal(pick('fem tum'), 'P5');
   assert.equal(pick('5 tums propellrar'), 'P5');

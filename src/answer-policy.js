@@ -193,17 +193,24 @@ export function chooseOption(reply, boxes) {
   const tokens = normalizedContents(reply).split(' ').filter(Boolean);
   if (tokens.length <= 4) {
     const positions = tokens.filter(token => positionWords.has(token)).map(token => positionWords.get(token));
-    if (positions.length === 1) return boxes.at(positions[0]) || null;
+    // Positions refer to the spoken list: more than four choices are read as three examples.
+    if (positions.length === 1) return boxes.slice(0, boxes.length > 4 ? 3 : boxes.length).at(positions[0]) || null;
   }
   const requested = [...new Set(tokens.map(token => numberWords.has(token) ? String(numberWords.get(token)) : token)
     .filter(token => /^\d/.test(token) || !ignored.has(token)))];
-  const fields = boxes.map(box => normalizedContents([box.label, box.summary, ...(box.itemKeywords || [])].join(' ')).split(' ').filter(Boolean));
-  const hits = word => fields.map(field => field.some(other => /^\d/.test(word) ? other === word : same(word, other)));
-  const scores = boxes.map(() => 0);
-  for (const word of requested) {
-    const found = hits(word);
-    if (found.some(Boolean) && !found.every(Boolean)) found.forEach((hit, index) => { if (hit) scores[index]++; });
+  // The label decides first, then keywords, then the summary. Numbers count only in
+  // the label and keywords: a summary such as "placerad på hylla 5, plats 1" must not
+  // make "fem tum" or "en tum" match the 3-inch box.
+  const tiers = [box => [box.label], box => [box.label, ...(box.itemKeywords || [])], box => [box.label, box.summary, ...(box.itemKeywords || [])]];
+  for (const [level, tier] of tiers.entries()) {
+    const fields = boxes.map(box => normalizedContents(tier(box).join(' ')).split(' ').filter(Boolean));
+    const scores = boxes.map(() => 0);
+    for (const word of requested.filter(word => level < 2 || !/^\d/.test(word))) {
+      const found = fields.map(field => field.some(other => /^\d/.test(word) ? other === word : same(word, other)));
+      if (found.some(Boolean) && !found.every(Boolean)) found.forEach((hit, index) => { if (hit) scores[index]++; });
+    }
+    const best = Math.max(...scores);
+    if (best > 0) return scores.filter(score => score === best).length === 1 ? boxes[scores.indexOf(best)] : null;
   }
-  const best = Math.max(...scores);
-  return best > 0 && scores.filter(score => score === best).length === 1 ? boxes[scores.indexOf(best)] : null;
+  return null;
 }

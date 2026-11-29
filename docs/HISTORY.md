@@ -1,5 +1,17 @@
 # History
 
+## 0.33.1 - 2026-11-29
+
+- A reply to a clarifying question is matched on the box label first, then its keywords,
+  then its summary, and numbers count only in the label and keywords. On production
+  0.33.0, "fem tum" after "propellrar" found nothing: the 3-inch box summary says
+  "placerad på G-hylla 5, plats 1", so 3 and 5 inch tied.
+- "den sista", "den andra" and so on count only the choices that were spoken. With more than
+  four choices only three are read aloud, so "den sista" is the third.
+- Checked against the live boxes: "fem tum", "5 tum", "tre tum", "sju", "den andra", "små" and
+  "stora" pick the right propellers; "en tum" picks nothing; "trä" and "datorskruvar" pick the
+  right screws, and "M4" (two boxes) picks nothing.
+
 ## 0.33.0 - 2026-11-29
 
 - Follow-up questions on the workshop voice device keep their context. The search log
