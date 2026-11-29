@@ -1,15 +1,31 @@
 # Current status
 
-Reviewed 2026-11-29 against source and live production. Version **0.32.1** is
+Reviewed 2026-11-29 against source and live production. Version **0.33.1** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-Source **0.33.0** (follow-up questions that name their choices, optional read-aloud) is
-tested offline and with the live TTS server, but is not deployed. Deploying it needs
-the new optional read-aloud environment values in stack 13 if read-aloud is wanted.
+## Latest verification (0.33.1)
 
-## Latest verification (0.32.1)
+| Check | Result |
+| --- | --- |
+| LAN/public health | 0.33.1 on LAN, verkstad.snille.net and hylla.snille.net |
+| Audit | Pass on a private pre-update copy and live: 166 boxes, 262 sessions, 335 photos, 166 places |
+| Container check | `verify-container.ps1` passes for 0.33.0 and 0.33.1 |
+| Follow-up (public `/ask`, test conversation id) | "propellrar" lists 7, 3 and 5 tum; "Samtidigt" repeats the question; "fem tum" answers the 5-inch box; "skruvar" then "trä" answers Träskruvar |
+| Read-aloud | `TTS_WYOMING_URL=tcp://10.0.0.48:10200` in stack 13; browser WAV in about 1 s. HA players are off (no `HA_URL`/`HA_TOKEN`/`HA_TTS_ENTITY`) |
+| Guards, MCP, pointer | Wrong public key 401; MCP lists its five tools; pointer link available |
+| Satellite | `workshop-voice-agent` 1.9.0 flashed over the air; HA reports 1.9.0 and the satellite is idle |
+
+Image `mrsnille/storagesystem-base:0.33.1` / `:latest`, built from `f5c649a`, digest
+`sha256:9f11dd64d3769bbc5ae5f052ea094523330d41fd7df0ae819e7041105323515f`. 0.33.0
+(`7715bfb`, `sha256:608224fa950a00394784d0440b3e5033cf8356bcfb4143fe1d1502f9f3934f91`) ran
+briefly; its live check found the "fem tum" fault fixed in 0.33.1. Stack 13 got the new
+Compose file, `STORAGE_IMAGE` and `TTS_WYOMING_URL`; other values kept. Pre-update backups
+kept privately under `release-0.33.0-20261129` and `release-0.33.1-20261129`. Not yet
+checked by the owner: a spoken follow-up, cancel by button, and read-aloud heard in a browser.
+
+## Previous verification (0.32.1)
 
 CSS-only release (point button moved left). LAN/public health 0.32.1, audit pass (166 boxes),
 pointer link 58 taught places. Image built from `cc1064f`, digest

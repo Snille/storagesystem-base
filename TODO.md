@@ -49,7 +49,8 @@ and [evaluation evidence](docs/SEMANTIC-EVALUATION.md).
 - [ ] Continue hands-on inventory/AI review with real photos; keep model suggestions
   editable and require explicit save. Automatic photo-to-box matching is not delivered.
 - [x] Read the first web search result aloud in the browser or on an HA media player
-  (source 0.33.0). Still open: deploy, and test a real HA media player.
+  (0.33.1, deployed; browser playback on). Still open: HA players need `HA_URL`,
+  `HA_TOKEN` and `HA_TTS_ENTITY` in stack 13, then a test on a real media player.
 
 ## Deferred or separate scope
 

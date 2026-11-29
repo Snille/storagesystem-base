@@ -1,6 +1,6 @@
 # Deployment and operations
 
-Production/source: 0.32.1, deployed 2026-11-29.
+Production/source: 0.33.1, deployed 2026-11-29.
 First production cutover: 2026-10-25. Last read-only health/audit
 check: 2026-10-30. [VERSION](../VERSION) is authoritative. Historical rollout hashes,
 counts and pre-update backup evidence are in the
@@ -11,12 +11,13 @@ counts and pre-update backup evidence are in the
 | Component | Deployment |
 | --- | --- |
 | Application | Portainer stack `storagesystem`, ID 13, endpoint 2; `10.0.0.25:3210` |
-| Image | `mrsnille/storagesystem-base:0.32.1`, public Docker Hub repository |
+| Image | `mrsnille/storagesystem-base:0.33.1`, public Docker Hub repository |
 | App data | Named volume `storagesystem_app-data`, database `/data/storage.sqlite` |
 | Public names | `https://verkstad.snille.net`, `https://hylla.snille.net`; NPM proxy host 11 |
 | Management | `STORAGE_MANAGEMENT_ACCESS=open`, explicit `APP_ALLOWED_HOSTS`; trusted LAN and external Authelia |
 | HA/MCP | Existing public address and public API key retained at cutover |
 | Laser pointer | Pointer Service stack through `POINTER_SERVICE_URL` (no key) |
+| Read-aloud | Browser playback through `TTS_WYOMING_URL=tcp://10.0.0.48:10200` (wyoming-tts-serve); HA players not configured |
 | Printing | Separate label-service stack, `http://10.0.0.25:3230`, own client key |
 | Image AI and legacy answer phrasing | Configured OmniRoute `cx/gpt-6-luna`, fallback Ollama01 `qwen3-vl:8b-instruct-16k` |
 | Semantic runtime | Ordinary search enabled; BGE-M3 native embeddings and Qwen identity verification on Ollama01; 166/166 current |

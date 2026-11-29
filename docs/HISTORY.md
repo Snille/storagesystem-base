@@ -11,6 +11,8 @@
 - Checked against the live boxes: "fem tum", "5 tum", "tre tum", "sju", "den andra", "små" and
   "stora" pick the right propellers; "en tum" picks nothing; "trä" and "datorskruvar" pick the
   right screws, and "M4" (two boxes) picks nothing.
+- Deployed 0.33.0 and then 0.33.1 to stack 13 on 2026-11-29 with `TTS_WYOMING_URL`; see
+  Status for the digests and checks. `workshop-voice-agent` 1.9.0 was flashed the same evening.
 
 ## 0.33.0 - 2026-11-29
 
