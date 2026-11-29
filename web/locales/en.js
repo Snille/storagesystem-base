@@ -1,6 +1,8 @@
 // English interface text. Keys are the strings used in the code; change a value here to reword
 // the English interface without touching the code. Every key must also exist in sv.js.
 export default {
+  "Point at this place": "Point at this place",
+  "Point at the place of {0}": "Point at the place of {0}",
   "Label format": "Label format",
   "Printer address": "Printer address",
   "Printer TCP port": "Printer TCP port",

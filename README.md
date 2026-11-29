@@ -8,7 +8,7 @@ For the next development session, start with [current state and continuation not
 
 This application has been **production since 2026-10-25**. Version **0.31.0** is
 running in Portainer and at `verkstad.snille.net` / `hylla.snille.net`; [VERSION](VERSION)
-is the single application version source (currently **0.31.0**). The previous application was
+is the single application version source (currently **0.32.0**). The previous application was
 removed on 2026-11-15; its source remains in its own Git repository. This repository has independent Git history.
 
 Implemented: box inventory/session history, Immich album/photo workflows, reviewed
@@ -216,6 +216,15 @@ Save the connection/client key in the UI or set `LABEL_SERVICE_URL` and
 `LABEL_SERVICE_KEY`. Physical box-label output through the service has owner acceptance;
 current location/unit templates still need their own physical check when used.
 See [Printing](docs/PRINTING.md) for API, deduplication and acceptance boundaries.
+
+## Laser pointer
+
+Optional. Set `POINTER_SERVICE_URL` to a [Pointer Service](https://github.com/Snille/pointer-service)
+(and `POINTER_SERVICE_KEY` when it has an API key). Pointer Service target names are this app's
+location IDs. A box card whose place has a taught aim gets a **◎** button that points at it,
+and a web search points at the first result when its place is taught. The browser talks only
+to this app; the server forwards the request. Searches from HA, REST and MCP do not point from
+here; link them in HA or Node-RED with the `storagesystem_result` event instead.
 
 ## Overview and storage-unit photos
 

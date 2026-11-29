@@ -163,6 +163,27 @@ $('open-storage-map').addEventListener('click', async () => {
   } catch (error) { message(error.message, true); }
 });
 
+// Laser pointer link (optional). Only places with a taught aim get a button or an automatic point.
+let pointerPlaces = new Set(); let pointerCheckedAt = 0; let pointerTimer; let lastPointed = '';
+async function refreshPointerPlaces() {
+  if (Date.now() - pointerCheckedAt < 30000) return;
+  pointerCheckedAt = Date.now();
+  try { pointerPlaces = new Set((await (await request('pointer')).json()).locationIds); } catch { pointerPlaces = new Set(); }
+}
+async function pointAt(locationId, quiet = false) {
+  try { await request('pointer/point-at', { method: 'POST', body: JSON.stringify({ locationId }) }); }
+  catch (error) { if (!quiet) message(error.message, true); }
+}
+// Point at the first result when the search has stopped changing, so typing does not move the laser.
+function pointAtFirst(query, first) {
+  clearTimeout(pointerTimer);
+  if (!query || !first || !pointerPlaces.has(first.locationId)) return;
+  const wanted = `${query}
+${first.locationId}`;
+  if (wanted === lastPointed) return;
+  pointerTimer = setTimeout(async () => { await pointAt(first.locationId, true); lastPointed = wanted; }, 900);
+}
+
 const normalized = value => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 let renderGeneration = 0;
 async function render() {
@@ -183,8 +204,10 @@ async function render() {
     }
     catch (error) { message(error.message, true); return; }
   }
+  await refreshPointerPlaces();
   if (generation !== renderGeneration) return;
   visible = visible.filter(b => !location || b.locationId === location);
+  pointAtFirst(query, visible[0]);
   $('boxes').replaceChildren(); $('empty').hidden = boxes.length > 0;
   $('result-count').textContent = query ? tr('{0} matching “{1}”', tr(visible.length === 1 ? '{0} box' : '{0} boxes', visible.length), query) : tr(visible.length === 1 ? '{0} box' : '{0} boxes', visible.length);
   if (!visible.length && boxes.length) $('boxes').append(element('p', t('No boxes match this search. Try another word or location.'), 'muted'));
@@ -201,7 +224,15 @@ async function render() {
     for (const keyword of box.itemKeywords.slice(0, 5)) chips.append(element('span', keyword, 'chip'));
     card.append(chips, element('div', Object.values(box.location).filter(Boolean).join(' · '), 'place'));
     card.addEventListener('click', () => details(box).catch(error => message(error.message, true)));
-    $('boxes').append(card);
+    // A button inside the card button is not valid HTML, so the point button sits beside it in a wrapper.
+    const wrap = element('div', undefined, 'box-card-wrap'); wrap.append(card);
+    if (pointerPlaces.has(box.locationId)) {
+      const point = element('button', '◎', 'point-button quiet'); point.type = 'button';
+      point.title = t('Point at this place'); point.setAttribute('aria-label', tr('Point at the place of {0}', box.label));
+      point.addEventListener('click', () => pointAt(box.locationId));
+      wrap.append(point);
+    }
+    $('boxes').append(wrap);
   }
 }
 

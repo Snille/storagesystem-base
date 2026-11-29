@@ -1,5 +1,18 @@
 # History
 
+## 0.32.0 - 2026-11-29
+
+- Optional link to [Pointer Service](https://github.com/Snille/pointer-service), which shows
+  a place with a laser pointer. Set `POINTER_SERVICE_URL` (and `POINTER_SERVICE_KEY` when
+  that service has a key). Without the URL nothing changes.
+- A box card whose location has a taught aim gets a ◎ button. It points the laser at the place.
+- A web search points at the place of the first result, when that place is taught. It waits
+  until the search has not changed for 0.9 seconds, so typing does not move the laser, and the
+  same search does not point again.
+- The browser talks only to this app (`GET /api/manage/pointer`,
+  `POST /api/manage/pointer/point-at`); the server forwards to Pointer Service. Taught places
+  are cached for 30 seconds. An unreachable service hides the buttons and shows no error.
+
 ## Operations - 2026-11-15
 
 - The owner removed the old application (CT 103, `hyllsystem-live`) after a final

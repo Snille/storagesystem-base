@@ -1,4 +1,6 @@
 export default {
+  "Point at this place": "Peka på platsen",
+  "Point at the place of {0}": "Peka på platsen för {0}",
   "Label format": "Etikettformat",
   "Printer address": "Skrivaradress",
   "Printer TCP port": "Skrivarens TCP-port",

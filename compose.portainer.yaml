@@ -17,6 +17,9 @@ services:
       # Optional: the label service and this system's client key. Settings saved in the app take precedence.
       LABEL_SERVICE_URL: ${LABEL_SERVICE_URL:-}
       LABEL_SERVICE_KEY: ${LABEL_SERVICE_KEY:-}
+      # Optional: Pointer Service (laser pointers). Empty URL turns the link off.
+      POINTER_SERVICE_URL: ${POINTER_SERVICE_URL:-}
+      POINTER_SERVICE_KEY: ${POINTER_SERVICE_KEY:-}
     volumes:
       - app-data:/data
     restart: unless-stopped

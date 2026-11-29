@@ -12,6 +12,7 @@ import { SearchService } from './search-service.js';
 import { SearchHistory } from './search-history.js';
 import { Printing } from './printing.js';
 import { RestoreService } from './restore.js';
+import { PointerLink } from './pointer.js';
 import { InputError, object, text } from './validation.js';
 import { equal, requestKey, publicKey, assetUrl, signature } from './auth.js';
 import { handleMcp } from './mcp.js';
@@ -60,6 +61,7 @@ export function createApp({ store, env = process.env }) {
   const history = new SearchHistory(store);
   const printing = new Printing(inventory, { env });
   const restoring = new RestoreService(store);
+  const pointer = new PointerLink(env);
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -218,6 +220,8 @@ export function createApp({ store, env = process.env }) {
         const result = await history.run({ source: 'web', mode: 'search', query, language: inventory.language(lang) }, () => search.search(query, 25, lang));
         return json({ ...result, matches: result.matches.map(withUrls) });
       }
+      if (path === '/api/manage/pointer' && method === 'GET') return json(await pointer.view());
+      if (path === '/api/manage/pointer/point-at' && method === 'POST') return json(await pointer.pointAt(object(await body(req))));
       if (path === '/api/manage/settings' && method === 'GET') return json(catalog.settings.view());
       if (path === '/api/manage/security' && method === 'GET') return json(catalog.settings.security(env));
       if (path === '/api/manage/security' && method === 'PUT') return json(catalog.settings.saveSecurity(await body(req), env));
