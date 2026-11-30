@@ -204,6 +204,11 @@ test('clarifying questions read inch marks as words and a reply can pick one lis
     { boxId: 'P5', label: '5" Propellrar', summary: '5-tums propellrar för mini-quad-byggen', itemKeywords: ['propellrar', '5-tum'] }];
   assert.equal(clarifyQuestion(props, 'sv'), 'Jag hittade 3 sorter: 7 tum, 3 tum eller 5 tum. Vilken behöver du?');
   assert.equal(clarifyQuestion(props.slice(0, 1), 'sv'), 'Vilken sort behöver du?');
+  const { choicesAnswer } = await import('../src/answer-policy.js');
+  const placed = props.map((box, i) => ({ ...box, location: { system: 'G-hylla', shelf: `${i + 1}` } }));
+  assert.equal(choicesAnswer(placed.slice(0, 2), 'sv'), 'Jag hittade 2 sorter: 7 tum Propellrar finns på G-hylla, 1; 3 tum Propellrar finns på G-hylla, 2.');
+  assert.equal(choicesAnswer([...placed, ...placed], 'en').endsWith('; and 2 more.'), true);
+  assert.equal(choicesAnswer(placed.slice(0, 1), 'sv'), '7" Propellrar finns på G-hylla, 1.');
   const many = ['Datorskruvar', 'Träskruvar', 'Miniskruvar', 'Skruvsortiment', 'Vinklar'].map(label => ({ label }));
   assert.equal(clarifyQuestion(many, 'sv'), 'Jag hittade 5 sorter, till exempel Datorskruvar, Träskruvar och Miniskruvar. Vilken behöver du?');
   // With more than four choices only three are spoken, so "den sista" is the third.

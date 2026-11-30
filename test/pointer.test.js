@@ -47,6 +47,19 @@ test('pointer link lists taught places and forwards point-at with its key', asyn
   assert.equal((await point('')).status, 400);
   const forwarded = fake.calls.filter(c => c.url === '/api/point-at');
   assert.deepEqual(forwarded.map(c => [c.key, c.body.target]), [['pointer-key', 'BENCH:2:TOP:P1:A'], ['pointer-key', 'IVAR-A-H1-P1']]);
+  assert.ok(forwarded.every(c => !('targets' in c.body)));
+});
+
+test('pointer link sends several places as a tour and keeps target for older services', async t => {
+  const fake = await fakePointer(t);
+  const request = await setup(t, { POINTER_SERVICE_URL: fake.url });
+  const point = body => request('/api/manage/pointer/point-at', { method: 'POST', body: JSON.stringify(body) });
+  assert.equal((await point({ locationIds: ['BENCH:2:TOP:P1:A', 'IVAR-A-H1-P1', 'BENCH:2:TOP:P1:A'] })).status, 200);
+  assert.equal((await point({ locationIds: ['BENCH:2:TOP:P1:A'] })).status, 200);
+  for (const bad of [{ locationIds: [] }, { locationIds: 'X' }, { locationIds: ['X', ''] }, { locationIds: Array(21).fill('X') }]) assert.equal((await point(bad)).status, 400);
+  assert.deepEqual(fake.calls.filter(c => c.url === '/api/point-at').map(c => c.body), [
+    { target: 'BENCH:2:TOP:P1:A', targets: ['BENCH:2:TOP:P1:A', 'IVAR-A-H1-P1'] },
+    { target: 'BENCH:2:TOP:P1:A' }]);
 });
 
 test('pointer link reports an unreachable service without failing', async t => {

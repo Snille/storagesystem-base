@@ -1,5 +1,20 @@
 # History
 
+## 0.35.0 - 2026-11-30
+
+- A web search whose answer names boxes in several taught places points at all of them:
+  `POST /api/manage/pointer/point-at` takes `locationIds` and forwards them to Pointer Service
+  as `targets`. Pointer Service 0.4.0 shows each place in turn and ends on the first. `target`
+  is still sent, so an older Pointer Service points at the first place. A clarifying question
+  or a plain search still points only at the first result.
+- Web search no longer asks a question it cannot take a reply to. When the decision is
+  `clarify`, `GET /api/manage/search` lists the choices with their places ("Jag hittade 2
+  sorter: … finns på …; … finns på ….", `choicesListed: true`), shown and read aloud,
+  and the laser tours every place. The search journal keeps the listed text. REST, MCP and
+  Home Assistant still ask the question, because the voice path remembers it for a reply.
+- Same change in the voice path: storagesystem-ha 1.0.9 adds `location_ids` to the
+  `storagesystem_result` event, and the Node-RED flow sends it as `targets`.
+
 ## 0.34.1 - 2026-11-29
 
 - The ◎ point button sits at the bottom of the card, in front of the place text, instead of

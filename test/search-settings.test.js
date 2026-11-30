@@ -407,6 +407,13 @@ test('web, REST, MCP and HA ask share supported selections and journal final ans
   result = await request('/api/public/search?q=fastener&limit=1'); assert.equal(result.count, 1);
   result = await request('/api/public/ask', { query: 'shared' });
   assert.equal(result.decision, 'clarify'); assert.equal(result.count, 2);
+  assert.ok(result.answer.endsWith('?')); assert.equal(result.choicesListed, undefined);
+  // Web search keeps no conversation: it lists the choices with their places instead of asking.
+  const web = await request('/api/manage/search?q=shared', null, true);
+  assert.equal(web.decision, 'clarify'); assert.equal(web.choicesListed, true); assert.ok(!web.answer.includes('?'));
+  for (const box of web.matches) assert.ok(web.answer.includes(Object.values(box.location).filter(Boolean).join(', ')));
+  const journal = await request('/api/manage/search-history', null, true);
+  assert.equal(journal.entries.find(e => e.source === 'web' && e.query === 'shared').answer, web.answer);
   assert.equal(store.audit().ok, true);
 });
 

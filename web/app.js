@@ -170,18 +170,20 @@ async function refreshPointerPlaces() {
   pointerCheckedAt = Date.now();
   try { pointerPlaces = new Set((await (await request('pointer')).json()).locationIds); } catch { pointerPlaces = new Set(); }
 }
-async function pointAt(locationId, quiet = false) {
-  try { await request('pointer/point-at', { method: 'POST', body: JSON.stringify({ locationId }) }); }
+async function pointAt(places, quiet = false) {
+  const body = Array.isArray(places) ? (places.length > 1 ? { locationIds: places } : { locationId: places[0] }) : { locationId: places };
+  try { await request('pointer/point-at', { method: 'POST', body: JSON.stringify(body) }); }
   catch (error) { if (!quiet) message(error.message, true); }
 }
-// Point at the first result when the search has stopped changing, so typing does not move the laser.
-function pointAtFirst(query, first) {
+// Point when the search has stopped changing, so typing does not move the laser. A settled
+// answer can name boxes in several places: Pointer Service shows them in turn and ends on the first.
+function pointAtResults(query, places) {
   clearTimeout(pointerTimer);
-  if (!query || !first || !pointerPlaces.has(first.locationId)) return;
-  const wanted = `${query}
-${first.locationId}`;
+  places = [...new Set(places)].filter(id => pointerPlaces.has(id)).slice(0, 20);
+  if (!query || !places.length) return;
+  const wanted = `${query}\n${places.join('\n')}`;
   if (wanted === lastPointed) return;
-  pointerTimer = setTimeout(async () => { await pointAt(first.locationId, true); lastPointed = wanted; }, 900);
+  pointerTimer = setTimeout(async () => { await pointAt(places, true); lastPointed = wanted; }, 900);
 }
 
 const normalized = value => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
@@ -256,7 +258,7 @@ async function render() {
   const generation = ++renderGeneration;
   $('search-answer').hidden = true;
   const query = $('search').value.trim(); const location = $('location').value;
-  let visible = boxes; let answer = '';
+  let visible = boxes; let answer = ''; let settled = false;
   // Use the application search service for the same matching as REST and MCP.
   if (query) {
     // The management listing includes full box data, but public search may use a different key.
@@ -266,6 +268,8 @@ async function render() {
       visible = result.matches;
       if (generation === renderGeneration && !location && result.source === 'semantic') {
         $('search-answer').textContent = result.answer; $('search-answer').hidden = false; answer = result.answer;
+        // A settled answer, or the listed choices of a clarifying question: point at every place.
+        settled = result.decision === 'answer' || result.choicesListed === true;
       }
     }
     catch (error) { message(error.message, true); return; }
@@ -273,7 +277,7 @@ async function render() {
   await refreshPointerPlaces(); await refreshSpeech();
   if (generation !== renderGeneration) return;
   visible = visible.filter(b => !location || b.locationId === location);
-  pointAtFirst(query, visible[0]);
+  pointAtResults(query, (settled ? visible : visible.slice(0, 1)).map(box => box.locationId));
   speakFirst(query, spokenResult(answer, visible[0]));
   $('boxes').replaceChildren(); $('empty').hidden = boxes.length > 0;
   $('result-count').textContent = query ? tr('{0} matching “{1}”', tr(visible.length === 1 ? '{0} box' : '{0} boxes', visible.length), query) : tr(visible.length === 1 ? '{0} box' : '{0} boxes', visible.length);

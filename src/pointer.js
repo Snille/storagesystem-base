@@ -34,10 +34,15 @@ export class PointerLink {
     this.cache = { at: Date.now(), value };
     return value;
   }
+  // One place, or several (locationIds) that Pointer Service shows in turn and ends on the first.
+  // `target` is sent too, so a Pointer Service before 0.4.0 still points at the first place.
   async pointAt(input) {
     if (!this.enabled) throw new InputError('The pointer service is not configured.', 503);
-    const locationId = typeof input?.locationId === 'string' ? input.locationId.trim() : '';
-    if (!locationId || locationId.length > 200) throw new InputError('locationId is required.');
-    return this.request('/api/point-at', { target: locationId });
+    const clean = value => typeof value === 'string' ? value.trim() : '';
+    const many = input?.locationIds;
+    if (many !== undefined && (!Array.isArray(many) || !many.length || many.length > 20)) throw new InputError('locationIds must be a list of 1 to 20 place IDs.');
+    const ids = [...new Set((many ?? [input?.locationId]).map(clean))];
+    if (ids.some(id => !id || id.length > 200)) throw new InputError('locationId is required.');
+    return this.request('/api/point-at', ids.length > 1 ? { target: ids[0], targets: ids } : { target: ids[0] });
   }
 }

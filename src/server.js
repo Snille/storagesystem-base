@@ -13,6 +13,7 @@ import { SearchHistory } from './search-history.js';
 import { Printing } from './printing.js';
 import { RestoreService } from './restore.js';
 import { PointerLink } from './pointer.js';
+import { choicesAnswer } from './answer-policy.js';
 import { SpeechLink } from './speech.js';
 import { InputError, object, text } from './validation.js';
 import { equal, requestKey, publicKey, assetUrl, signature } from './auth.js';
@@ -219,7 +220,12 @@ export function createApp({ store, env = process.env }) {
       if (path === '/api/manage/search' && method === 'GET') {
         const query = url.searchParams.get('q')?.trim() || '';
         if (!query) throw new InputError('The q parameter is required.');
-        const result = await history.run({ source: 'web', mode: 'search', query, language: inventory.language(lang) }, () => search.search(query, 25, lang));
+        // A web search keeps no conversation, so a clarifying question could not be answered:
+        // the choices are listed with their places instead (the decision stays clarify).
+        const result = await history.run({ source: 'web', mode: 'search', query, language: inventory.language(lang) }, async () => {
+          const found = await search.search(query, 25, lang);
+          return found.decision === 'clarify' && found.matches.length ? { ...found, answer: choicesAnswer(found.matches, inventory.language(lang)), choicesListed: true } : found;
+        });
         return json({ ...result, matches: result.matches.map(withUrls) });
       }
       if (path === '/api/manage/pointer' && method === 'GET') return json(await pointer.view());

@@ -129,6 +129,12 @@ clarification rather than blindly following a stored rule. Conflicting matching
 rules also cause clarification. Missing translations use a generic question in
 the requested language, not an unannounced language switch.
 
+The web search page keeps no conversation, so a reply could not be read with the
+question. There, `GET /api/manage/search` keeps `decision: "clarify"` but replaces
+`answer` with the choices and their places ("Jag hittade 2 sorter: … finns på …;
+… finns på …."), sets `choicesListed: true`, and the page points at every place.
+REST, MCP and Home Assistant still get the question.
+
 The six evaluation rules remain private test evidence, not shipped defaults.
 Rule-management UI and configuration persistence are implemented through Search &
 answers (`searchWorkspace` settings); saving a rule affects the management preview,

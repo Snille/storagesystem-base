@@ -222,16 +222,23 @@ See [Printing](docs/PRINTING.md) for API, deduplication and acceptance boundarie
 Optional. Set `POINTER_SERVICE_URL` to a [Pointer Service](https://github.com/Snille/pointer-service)
 (and `POINTER_SERVICE_KEY` when it has an API key). Pointer Service target names are this app's
 location IDs. A box card whose place has a taught aim gets a **◎** button that points at it,
-and a web search points at the first result when its place is taught. The browser talks only
-to this app; the server forwards the request. Searches from HA, REST and MCP do not point from
-here; link them in HA or Node-RED with the `storagesystem_result` event instead.
+and a web search points at the first result when its place is taught. When the search answer
+names boxes in several taught places, Pointer Service 0.4.0 or later shows each place in turn
+and ends on the first one (`POINTER_TOUR_SECONDS`, default 3 s per place, and
+`POINTER_TOUR_ROUNDS`, default 2, are set in Pointer Service). An older Pointer Service points
+at the first place only. The browser talks only to this app; the server forwards the request.
+Searches from HA, REST and MCP do not point from here; link them in HA or Node-RED with the
+`storagesystem_result` event instead (its `location_ids` lists every place of the answer from
+storagesystem-ha 1.0.9).
 
 ## Read aloud
 
 Optional. A web search can read its first result aloud: the shared answer, or the box
 name and place. Choose where under **Read aloud** next to the search field; each browser
 remembers its choice, and **Off** is the default. Like the laser, it waits until the
-search has not changed for 1.2 seconds. **Read aloud again** repeats it.
+search has not changed for 1.2 seconds. **Read aloud again** repeats it. When the search
+finds several kinds, the page lists them with their places instead of asking which one,
+because a web search cannot take a reply.
 
 - **This browser** needs `TTS_WYOMING_URL`, a Wyoming text-to-speech server such as
   wyoming-tts-serve or Piper (`tcp://host:10200`). No key is needed. A **Voice** list

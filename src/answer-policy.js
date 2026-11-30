@@ -50,11 +50,14 @@ function evidence(query, box) {
 
 const languageText = {
   en: { no: 'I found no supported match in the inventory.', noFor: terms => `I found no supported match for "${terms}" in the inventory.`, clarify: 'Which type do you need?', at: 'is at',
-    options: (count, list) => `I found ${count} kinds: ${list}. Which one do you need?`, someOptions: (count, list) => `I found ${count} kinds, for example ${list}. Which one do you need?`, and: 'and', or: 'or', inch: 'inch' },
+    options: (count, list) => `I found ${count} kinds: ${list}. Which one do you need?`, someOptions: (count, list) => `I found ${count} kinds, for example ${list}. Which one do you need?`, and: 'and', or: 'or', inch: 'inch',
+    found: count => `I found ${count} kinds:`, more: count => `and ${count} more` },
   sv: { no: 'Jag hittar ingen säker träff i inventeringen.', noFor: terms => `Jag hittar ingen säker träff för "${terms}" i inventeringen.`, clarify: 'Vilken sort behöver du?', at: 'finns på',
-    options: (count, list) => `Jag hittade ${count} sorter: ${list}. Vilken behöver du?`, someOptions: (count, list) => `Jag hittade ${count} sorter, till exempel ${list}. Vilken behöver du?`, and: 'och', or: 'eller', inch: 'tum' },
+    options: (count, list) => `Jag hittade ${count} sorter: ${list}. Vilken behöver du?`, someOptions: (count, list) => `Jag hittade ${count} sorter, till exempel ${list}. Vilken behöver du?`, and: 'och', or: 'eller', inch: 'tum',
+    found: count => `Jag hittade ${count} sorter:`, more: count => `och ${count} till` },
   de: { no: 'Ich finde keinen belegten Treffer im Inventar.', noFor: terms => `Ich finde keinen belegten Treffer für "${terms}" im Inventar.`, clarify: 'Welche Art brauchst du?', at: 'befindet sich bei',
-    options: (count, list) => `Ich habe ${count} Arten gefunden: ${list}. Welche brauchst du?`, someOptions: (count, list) => `Ich habe ${count} Arten gefunden, zum Beispiel ${list}. Welche brauchst du?`, and: 'und', or: 'oder', inch: 'Zoll' }
+    options: (count, list) => `Ich habe ${count} Arten gefunden: ${list}. Welche brauchst du?`, someOptions: (count, list) => `Ich habe ${count} Arten gefunden, zum Beispiel ${list}. Welche brauchst du?`, and: 'und', or: 'oder', inch: 'Zoll',
+    found: count => `Ich habe ${count} Arten gefunden:`, more: count => `und ${count} weitere` }
 };
 const textFor = language => languageText[language] || languageText.en;
 // A label such as 7" Propellrar is read aloud as "7 tum Propellrar".
@@ -64,6 +67,15 @@ const joinList = (items, word) => items.length < 2 ? items.join('') : `${items.s
 export function locationAnswer(boxes, language) {
   const text = textFor(language);
   return boxes.map(box => `${box.label} ${text.at} ${Object.values(box.location).filter(Boolean).join(', ')}`).join('; ') + '.';
+}
+// Where no reply can follow (web search), the choices are listed with their places instead of
+// a question: "Jag hittade 2 sorter: 7 tum Propellrar finns på Hylla A; 3 tum ... ."
+// Up to four boxes are named; more are counted.
+export function choicesAnswer(boxes, language) {
+  const text = textFor(language);
+  if (boxes.length < 2) return boxes.length ? locationAnswer(boxes, language) : text.clarify;
+  const named = boxes.slice(0, 4).map(box => `${spokenLabel(box.label || '', text)} ${text.at} ${Object.values(box.location || {}).filter(Boolean).join(', ')}`);
+  return `${text.found(boxes.length)} ${named.join('; ')}${boxes.length > 4 ? `; ${text.more(boxes.length - 4)}` : ''}.`;
 }
 // A clarifying question names the choices, so the person knows what to answer.
 // Up to four distinct labels are listed; more are summarized with three examples.
