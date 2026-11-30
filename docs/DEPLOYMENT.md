@@ -16,7 +16,7 @@ counts and pre-update backup evidence are in the
 | Public names | `https://verkstad.snille.net`, `https://hylla.snille.net`; NPM proxy host 11 |
 | Management | `STORAGE_MANAGEMENT_ACCESS=open`, explicit `APP_ALLOWED_HOSTS`; trusted LAN and external Authelia |
 | HA/MCP | Existing public address and public API key retained at cutover |
-| Laser pointer | Pointer Service 0.4.0 stack through `POINTER_SERVICE_URL` (no key); tour `POINTER_TOUR_SECONDS=3`, `POINTER_TOUR_ROUNDS=2` in that stack |
+| Laser pointer | Pointer Service stack through `POINTER_SERVICE_URL` (no key); tour seconds and rounds under **Tour** in its web UI (stack variables are only defaults) |
 | Read-aloud | Browser playback through `TTS_WYOMING_URL=tcp://10.0.0.48:10200` (wyoming-tts-serve), default voice `TTS_VOICE=katarina-ewerlof`; HA players not configured |
 | Printing | Separate label-service stack, `http://10.0.0.25:3230`, own client key |
 | Image AI and legacy answer phrasing | Configured OmniRoute `cx/gpt-6-luna`, fallback Ollama01 `qwen3-vl:8b-instruct-16k` |

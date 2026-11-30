@@ -224,8 +224,8 @@ Optional. Set `POINTER_SERVICE_URL` to a [Pointer Service](https://github.com/Sn
 location IDs. A box card whose place has a taught aim gets a **◎** button that points at it,
 and a web search points at the first result when its place is taught. When the search answer
 names boxes in several taught places, Pointer Service 0.4.0 or later shows each place in turn
-and ends on the first one (`POINTER_TOUR_SECONDS`, default 3 s per place, and
-`POINTER_TOUR_ROUNDS`, default 2, are set in Pointer Service). An older Pointer Service points
+and ends on the first one (seconds per place, default 3, and rounds, default 2, are set
+under **Tour** in the Pointer Service web UI). An older Pointer Service points
 at the first place only. The browser talks only to this app; the server forwards the request.
 Searches from HA, REST and MCP do not point from here; link them in HA or Node-RED with the
 `storagesystem_result` event instead (its `location_ids` lists every place of the answer from
