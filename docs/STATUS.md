@@ -17,9 +17,10 @@ tour 3 s / 2 rounds; only the two tour variables and its Compose file changed). 
 pre-update copy pass. Image built from `35b3a6b`, id
 `sha256:db26a4da9359ddf3af98939b3c37a0dd73f2e87c30cee3ab4fb2b6900452c5db`. Only
 `STORAGE_IMAGE` changed in stack 13. Pre-update backup kept privately under
-`release-0.35.0-20261130`. Not yet done: storagesystem-ha 1.0.9 is released on GitHub but
-not installed in HA (the Marketplace warning must be accepted first), so voice answers still
-point at one place. The physical laser tour has not been watched.
+`release-0.35.0-20261130`. storagesystem-ha 1.0.9 installed by the owner and HA restarted;
+`update.storage_system_update` reports v1.0.9 and the loaded `result.py` builds `location_ids`;
+no integration errors in the HA log. A voice answer with two places (laser tour on the wall)
+is left for the owner to watch.
 
 ## Previous verification (0.34.1)
 
