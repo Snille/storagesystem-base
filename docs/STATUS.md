@@ -1,11 +1,27 @@
 # Current status
 
-Reviewed 2026-11-29 against source and live production. Version **0.34.1** is
+Reviewed 2026-11-30 against source and live production. Version **0.35.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.34.1)
+## Latest verification (0.35.0)
+
+Pointer tour and web choices release. LAN health 0.35.0; live audit pass (166 boxes,
+263 sessions, 337 photos, 166 places); pointer link available (166 taught places). Live web
+search "propellrar" keeps `decision: clarify` and lists the 3 kinds with their places
+(`choicesListed: true`). Pointer Service stack 15 updated to 0.4.0 (`GET /api/info` shows the
+tour 3 s / 2 rounds; only the two tour variables and its Compose file changed). Node-RED tab
+"Pointer Service": the function now sends `location_ids` as `targets`, falling back to
+`location_id`; other flows unchanged. `verify-container.ps1` and an audit of a private
+pre-update copy pass. Image built from `35b3a6b`, id
+`sha256:db26a4da9359ddf3af98939b3c37a0dd73f2e87c30cee3ab4fb2b6900452c5db`. Only
+`STORAGE_IMAGE` changed in stack 13. Pre-update backup kept privately under
+`release-0.35.0-20261130`. Not yet done: storagesystem-ha 1.0.9 is released on GitHub but
+not installed in HA (the Marketplace warning must be accepted first), so voice answers still
+point at one place. The physical laser tour has not been watched.
+
+## Previous verification (0.34.1)
 
 Layout-only release (point button in front of the place text). LAN/public health 0.34.1;
 live audit pass (166 boxes, 263 sessions, 337 photos, 166 places); the served stylesheet has
