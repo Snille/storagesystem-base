@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "browser-fixture",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/browser-fixture.js"],
+      "env": { "FIXTURE_SEED": "1" },
+      "port": 3212
+    }
+  ]
+}

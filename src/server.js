@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -37,12 +37,24 @@ const assets = new Map([
   ['/locales/sv.js', ['locales/sv.js', 'text/javascript; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/favicon.ico', ['favicon.ico', 'image/x-icon']],
-  ['/favicon-32.png', ['favicon-32.png', 'image/png']],
+  ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
   ['/apple-touch-icon.png', ['apple-touch-icon.png', 'image/png']],
   ['/vendor/pannellum/pannellum.js', ['vendor/pannellum/pannellum.js', 'text/javascript; charset=utf-8']],
   ['/vendor/pannellum/pannellum.css', ['vendor/pannellum/pannellum.css', 'text/css; charset=utf-8']],
-  ...['hills', 'pegboard', 'blueprint'].map(name => [`/backgrounds/${name}.svg`, [`backgrounds/${name}.svg`, 'image/svg+xml']])
+  ...['hills', 'pegboard', 'blueprint'].map(name => [`/backgrounds/${name}.svg`, [`backgrounds/${name}.svg`, 'image/svg+xml']]),
+  ...kitAssets()
 ]);
+
+// Snille's WebUI Kit lives in web/kit/ (copied by the kit's tools/copy_kit.py).
+// Every kit file whose type is known here is served; a new file type must be added.
+function kitAssets() {
+  const types = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+  const files = readdirSync(new URL('../web/kit/', import.meta.url), { recursive: true }).map(file => String(file).replaceAll('\\', '/'));
+  return files.flatMap(file => {
+    const type = types[file.slice(file.lastIndexOf('.'))];
+    return type ? [[`/kit/${file}`, [`kit/${file}`, type]]] : [];
+  });
+}
 
 async function body(req) {
   const chunks = []; let size = 0;

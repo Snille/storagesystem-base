@@ -12,7 +12,7 @@ export function mountStorageMap(request, getBoxes, openBox, printLocation, print
     const showUnplaced = () => {
       if (!model.unplaced.length) return;
       area.append(node('h3', t('Boxes with unrecognized locations')));
-      for (const id of model.unplaced) { const box = boxes.get(id); if (!box) continue; const button = node('button', box.label, 'quiet'); button.addEventListener('click', () => openBox(box)); area.append(button); }
+      for (const id of model.unplaced) { const box = boxes.get(id); if (!box) continue; const button = node('button', box.label, 'ghost'); button.addEventListener('click', () => openBox(box)); area.append(button); }
     };
     const unit = model.units.find(unit => unit.slug === $('storage-map-unit').value);
     unitPhoto(unit);
@@ -39,14 +39,14 @@ export function mountStorageMap(request, getBoxes, openBox, printLocation, print
           if (!position.boxIds.length) place.append(node('span', t('Free'), 'map-free'));
           for (const id of position.boxIds) {
             const box = boxes.get(id); if (!box) continue;
-            const button = node('button', box.label, 'quiet map-box'); button.type = 'button';
+            const button = node('button', box.label, 'ghost map-box'); button.type = 'button';
             button.classList.toggle('map-match', matches?.has(id) || false);
             button.classList.toggle('map-muted', matches !== null && !matches.has(id));
             button.append(node('small', id)); button.title = box.summary || box.label;
             button.addEventListener('click', () => openBox(box)); place.append(button);
           }
           // Aliases share one physical place; the first registered identifier names it on the label.
-          const print = node('button', t('Print location label'), 'quiet map-print'); print.type = 'button';
+          const print = node('button', t('Print location label'), 'ghost map-print'); print.type = 'button';
           print.addEventListener('click', () => printLocation(position.locationIds[0])); place.append(print);
           cell.append(place);
         }

@@ -2,6 +2,11 @@
 
 A fresh implementation of [Storage System](https://github.com/Snille/storagesystem), designed for Docker and Portainer, with SQLite storage.
 
+![Storage System in the dark theme: the inventory totals, the search field and three box cards, with synthetic test data](docs/screenshot.png)
+
+The web interface uses Snille's WebUI Kit (copied into `web/kit/`), with a dark theme by
+default and a light theme from the button at the top right.
+
 ## Status
 
 For the next development session, start with [current state and continuation notes](docs/STATUS.md) and [the prioritized backlog](TODO.md).
@@ -164,6 +169,10 @@ npm run check
 docker build -t storagesystem-base:local .
 .\scripts\verify-container.ps1
 ```
+
+To take the README screenshot again from synthetic test data (never a real installation), run
+`python scripts/screenshot.py`; it needs the Python package `playwright` with its Chromium.
+To update the WebUI Kit, run `python tools/copy_kit.py <this repository>/web` in the kit's checkout.
 
 `npm run check` checks JavaScript syntax, runs isolated database/HTTP tests, and checks Git whitespace. `verify-container.ps1` creates a uniquely named test container and volume, verifies writes, restart persistence, backup, restore and MCP, and removes only those test resources. [Verification](docs/VERIFICATION.md) describes active HA client verification and remaining acceptance work.
 

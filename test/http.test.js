@@ -51,9 +51,10 @@ test('the page header shows the VERSION file', async t => {
   assert.ok(page.includes(`id="app-version" title="Version">v${version}<`)); assert.ok(!page.includes('{{version}}'));
 });
 
-test('the favicons are served as images', async t => {
+test('the favicons and kit files are served with their types', async t => {
   const { base } = await setup(t, { populated: false });
-  for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/favicon-32.png', 'image/png'], ['/apple-touch-icon.png', 'image/png']]) {
+  for (const [path, type] of [['/favicon.ico', 'image/x-icon'], ['/favicon.svg', 'image/svg+xml'], ['/apple-touch-icon.png', 'image/png'],
+    ['/kit/snille.css', 'text/css; charset=utf-8'], ['/kit/icons.js', 'text/javascript; charset=utf-8'], ['/kit/fonts/inter-latin.woff2', 'font/woff2']]) {
     const icon = await fetch(base + path); assert.equal(icon.status, 200); assert.equal(icon.headers.get('content-type'), type);
     assert.ok((await icon.arrayBuffer()).byteLength > 100);
   }

@@ -64,7 +64,7 @@ export function mountPrinting(request) {
     if (!state.config.enabled) return;
     const jobs = await api('/jobs');
     for (const job of jobs.jobs.slice(0, 20)) {
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'quiet'; button.textContent = jobText(job);
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'ghost'; button.textContent = jobText(job);
       button.addEventListener('click', () => run(settingsStatus, async () => {
         const result = await api(`/jobs/${job.id}`); settingsStatus(jobStatus(result.record.state, result.status?.state));
       })); list.append(button);

@@ -1,5 +1,22 @@
 # History
 
+## 0.36.0 - 2026-12-01
+
+- The web interface uses Snille's WebUI Kit 0.4.3, copied into `web/kit/` and served from
+  `/kit/`. The kit gives the colours, fonts, buttons, fields, dialogs and select lists; the
+  app's own stylesheet keeps only layout and what only this app has.
+- Dark theme is the default. The theme button sits in the header, so it works before
+  sign-in too, and each browser keeps its own choice. Before, the page followed the system.
+- Icons are the kit's Lucide icons instead of symbol characters (box, close, refresh,
+  arrows, zoom, point at, saved analysis). The language files drop the symbols from their keys.
+- The accent colour picked under Appearance still applies for everyone; text on it follows
+  the kit's black-or-white rule.
+- New favicons from the kit (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`);
+  `favicon-32.png` is gone.
+- `test/webui-kit.test.js` fails if the kit is not loaded, an icon is missing from the
+  sprite, or `style.css` has a hex colour. `scripts/screenshot.py` takes the README
+  screenshot from the browser fixture.
+
 ## 0.35.0 - 2026-11-30
 
 - A web search whose answer names boxes in several taught places points at all of them:

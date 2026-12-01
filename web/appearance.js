@@ -7,17 +7,14 @@ const imageUrl = revision => `/api/appearance/background-image?v=${revision}`;
 const defaultAccent = '#95c200';
 const accents = [['#95c200', 'Green'], ['#2fb8ff', 'Blue'], ['#1fc7b0', 'Teal'], ['#f5c400', 'Yellow'], ['#ff8a2a', 'Orange'], ['#f0505a', 'Red'], ['#ff6fb5', 'Pink'], ['#a77bff', 'Purple']];
 
-// Text on the accent colour is dark or white, whichever contrasts more.
-function inkFor(hex) {
-  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return (luminance + 0.05) / 0.0576 >= 1.05 / (luminance + 0.05) ? '#101800' : '#ffffff';
-}
-
+// The accent is kept on the server for everyone, so it is applied here rather than with
+// SnilleTheme.setAccent, which keeps it per browser. Text on it is black or white,
+// whichever reads better (the kit's own rule).
 function applyAccent(hex) {
   const root = document.documentElement;
-  if (hex && hex !== defaultAccent) { root.style.setProperty('--accent', hex); root.style.setProperty('--ink', inkFor(hex)); }
-  else { root.style.removeProperty('--accent'); root.style.removeProperty('--ink'); }
+  if (hex && hex !== defaultAccent) {
+    root.dataset.accent = 'custom'; root.style.setProperty('--accent', hex); root.style.setProperty('--on-accent', window.SnilleTheme.onAccent(hex));
+  } else { delete root.dataset.accent; root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); }
 }
 
 export function applyAppearance(next) {

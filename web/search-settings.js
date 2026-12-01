@@ -34,7 +34,7 @@ export function mountSearchSettings(request, message) {
   function page(name) {
     for (const id of ['history', 'rules', 'model', 'preview']) $(`search-page-${id}`).hidden = name !== id;
     for (const button of document.querySelectorAll('[data-search-page]')) {
-      const active = button.dataset.searchPage === name; button.classList.toggle('quiet', !active);
+      const active = button.dataset.searchPage === name; button.classList.toggle('ghost', !active);
       if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
     if (name === 'history') loadHistory();
@@ -97,7 +97,7 @@ export function mountSearchSettings(request, message) {
       if (rule.question) card.append(node('p', rule.question[uiLanguage()] || rule.question.en || Object.values(rule.question)[0]));
       const actions = node('div', undefined, 'actions');
       for (const [action, text] of [['edit', 'Edit rule'], ['remove', 'Remove rule']]) {
-        const button = node('button', t(text), 'quiet'); button.type = 'button'; button.dataset.ruleAction = action;
+        const button = node('button', t(text), 'ghost'); button.type = 'button'; button.dataset.ruleAction = action;
         button.addEventListener('click', async () => {
           if (modelDirty()) return status(t('Save embedding changes before editing rules.'), true);
           if (action === 'edit') { editRule(rule); return; }

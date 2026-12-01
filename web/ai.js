@@ -16,7 +16,7 @@ export function mountAi(request, message, chooseBoxPhotos) {
     for (const id of ['overview', 'connections', 'images']) $(`ai-${id}`).hidden = id !== name;
     for (const button of document.querySelectorAll('[data-ai-page]')) {
       const active = button.dataset.aiPage === name;
-      button.classList.toggle('quiet', !active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+      button.classList.toggle('ghost', !active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
     status('');
   }

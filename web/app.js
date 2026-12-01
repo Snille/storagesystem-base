@@ -37,6 +37,13 @@ function element(tag, content, className) {
   return el;
 }
 
+// A Lucide icon from Snille's WebUI Kit (kit/icons.js puts the sprite in the page).
+function icon(name, className = 'lucide') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', className); svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', `#lucide-${name}`); svg.append(use);
+  return svg;
+}
+
 function message(value, error = false) {
   $('message').textContent = t(value); $('message').classList.toggle('error', error);
 }
@@ -289,16 +296,16 @@ async function render() {
       const image = element('img', undefined, 'box-cover'); image.src = cover.thumbnailUrl; image.alt = tr('Photo of {0}', box.label); image.loading = 'lazy';
       image.addEventListener('error', () => image.replaceWith(element('span', t('Photo unavailable'), 'hint')));
       const frame = element('span', undefined, 'box-cover-frame'); frame.append(image, ...noteMarks(cover).slice(0, 1)); card.append(frame);
-    } else card.append(element('span', '▦', 'box-icon'));
+    } else { const mark = element('span', undefined, 'box-icon'); mark.append(icon('package')); card.append(mark); }
     card.append(element('h2', box.label), element('p', box.summary || t('No contents summary yet.')));
     const chips = element('div', undefined, 'chips');
-    for (const keyword of box.itemKeywords.slice(0, 5)) chips.append(element('span', keyword, 'chip'));
+    for (const keyword of box.itemKeywords.slice(0, 5)) chips.append(element('span', keyword, 'tag'));
     card.append(chips, element('div', Object.values(box.location).filter(Boolean).join(' · '), 'place'));
     card.addEventListener('click', () => details(box).catch(error => message(error.message, true)));
     // A button inside the card button is not valid HTML, so the point button sits beside it in a wrapper.
     const wrap = element('div', undefined, 'box-card-wrap'); wrap.append(card);
     if (pointerPlaces.has(box.locationId)) {
-      const point = element('button', '◎', 'point-button quiet'); point.type = 'button';
+      const point = element('button', undefined, 'point-button ghost'); point.type = 'button'; point.append(icon('crosshair'));
       point.title = t('Point at this place'); point.setAttribute('aria-label', tr('Point at the place of {0}', box.label));
       point.addEventListener('click', () => pointAt(box.locationId));
       // The button sits in front of the place text at the bottom of the card.
@@ -312,7 +319,7 @@ async function render() {
 // and in the photo viewer for touch screens.
 function noteMarks(photo) {
   if (!photo.notes?.trim()) return [];
-  const check = element('span', '✓', 'photo-check'); check.title = t('Analysis text saved'); check.setAttribute('aria-label', t('Analysis text saved'));
+  const check = element('span', undefined, 'photo-check'); check.append(icon('check')); check.title = t('Analysis text saved'); check.setAttribute('aria-label', t('Analysis text saved'));
   return [check, element('span', photo.notes, 'photo-note')];
 }
 
@@ -578,11 +585,6 @@ $('restore-form').addEventListener('submit', async event => {
   } catch (error) { $('restore-error').textContent = t(error.message); $('restore-apply').disabled = false; }
 });
 
-$('theme').addEventListener('click', () => {
-  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-});
-
 function editorFingerprint() {
   const fields = $('box-form').elements;
   return JSON.stringify({ boxId: selected?.boxId || '', label: fields.label.value, summary: fields.summary.value, keywords: fields.keywords.value, notes: fields.notes.value, location: fields.currentLocationId.value, photos: sessionPhotos.map(p => [p.immichAssetId, p.photoRole, p.notes]) });
@@ -635,7 +637,7 @@ function renderSessionPhotos() {
     note.placeholder = t('What does this photo show?'); note.setAttribute('aria-label', tr('Description of {0}', photo.originalFileName || photo.immichAssetId));
     note.addEventListener('input', () => { photo.notes = note.value; });
     noteLabel.append(note); info.append(noteLabel);
-    const remove = element('button', t('Remove'), 'quiet'); remove.type = 'button';
+    const remove = element('button', t('Remove'), 'ghost'); remove.type = 'button';
     remove.setAttribute('aria-label', tr('Remove {0} from this session', photo.originalFileName || photo.immichAssetId));
     remove.addEventListener('click', () => { aiPhotoSelection.delete(photo.immichAssetId); sessionPhotos = sessionPhotos.filter(p => p !== photo); renderSessionPhotos(); });
     row.append(view, info, remove); area.append(row);

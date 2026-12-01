@@ -26,7 +26,7 @@ export function mountBoxDraft(request, apply) {
       const help = node('p', t(settings?.roleHelp[photo.role] || 'Suggest the main purpose of this photo.'), 'hint');
       select.addEventListener('change', () => { photo.role = select.value; help.textContent = t(settings?.roleHelp[photo.role] || 'Suggest the main purpose of this photo.'); invalidate(); });
       label.append(select); info.append(label, help);
-      const remove = node('button', t('Remove'), 'quiet'); remove.type = 'button'; remove.disabled = running; remove.setAttribute('aria-label', tr('Remove {0} from AI draft', photo.fileName));
+      const remove = node('button', t('Remove'), 'ghost'); remove.type = 'button'; remove.disabled = running; remove.setAttribute('aria-label', tr('Remove {0} from AI draft', photo.fileName));
       remove.addEventListener('click', () => { photos = photos.filter(p => p !== photo); invalidate(); renderPhotos(); });
       row.append(image, info, remove); area.append(row);
     }
