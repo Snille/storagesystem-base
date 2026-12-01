@@ -1,11 +1,25 @@
 # Current status
 
-Reviewed 2026-11-30 against source and live production. Version **0.35.0** is
+Reviewed 2026-12-01 against source and live production. Version **0.36.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.35.0)
+## Latest verification (0.36.0)
+
+WebUI Kit release (look only; no API or data change). LAN and public health 0.36.0; live
+audit pass (166 boxes, 263 sessions, 337 photos, 166 places). The live page loads
+`/kit/snille.css`, `/kit/snille-theme.js` and `/kit/icons.js`; the kit stylesheet, icon
+sprite, Inter font and `favicon.svg` are served with their types. Public search works with
+the HA key and refuses a wrong key (401); management refuses an unknown host (403); MCP lists
+its 5 tools. `verify-container.ps1` and an audit of a private pre-update copy pass. Image built
+from `git archive 92b69ad` for linux/amd64, tags `0.36.0` and `latest`, digest
+`sha256:24759f689daa6bb2c6f813e3bdc95160d087e08686b6cab36b892fbebf07f5dc`. Only
+`STORAGE_IMAGE` changed in stack 13 (Portainer 2.45.4). Pre-update backup kept privately
+under `release-0.36.0-20261201`. The live page has not been looked at in a browser after
+the update; the local fixture was checked in dark and light themes.
+
+## Previous verification (0.35.0)
 
 Pointer tour and web choices release. LAN health 0.35.0; live audit pass (166 boxes,
 263 sessions, 337 photos, 166 places); pointer link available (166 taught places). Live web

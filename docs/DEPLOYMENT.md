@@ -1,6 +1,6 @@
 # Deployment and operations
 
-Production/source: 0.35.0, deployed 2026-11-30.
+Production/source: 0.36.0, deployed 2026-12-01.
 First production cutover: 2026-10-25. Last read-only health/audit
 check: 2026-10-30. [VERSION](../VERSION) is authoritative. Historical rollout hashes,
 counts and pre-update backup evidence are in the
@@ -11,7 +11,7 @@ counts and pre-update backup evidence are in the
 | Component | Deployment |
 | --- | --- |
 | Application | Portainer stack `storagesystem`, ID 13, endpoint 2; `10.0.0.25:3210` |
-| Image | `mrsnille/storagesystem-base:0.35.0`, public Docker Hub repository |
+| Image | `mrsnille/storagesystem-base:0.36.0`, public Docker Hub repository |
 | App data | Named volume `storagesystem_app-data`, database `/data/storage.sqlite` |
 | Public names | `https://verkstad.snille.net`, `https://hylla.snille.net`; NPM proxy host 11 |
 | Management | `STORAGE_MANAGEMENT_ACCESS=open`, explicit `APP_ALLOWED_HOSTS`; trusted LAN and external Authelia |
@@ -61,7 +61,7 @@ Never point a development instance at the production volume.
    Record the digest. Publishing/updating is a distinct action from committing docs.
 5. Save the current stack configuration and a pre-update database backup. Update
    only `STORAGE_IMAGE` using the existing Compose and environment values. The
-   recorded API procedure is `PUT /api/stacks/13?endpointId=2` with `RepullImageAndRedeploy: true` in the JSON body (Portainer 2.45.3);
+   recorded API procedure is `PUT /api/stacks/13?endpointId=2` with `RepullImageAndRedeploy: true` in the JSON body (Portainer 2.45.3, still valid on 2.45.4);
    preserve all unrelated values. Check the current Portainer contract before use.
 6. Check LAN/public `/healthz`, authenticated inventory/audit, images, MCP, HA and a
    label preview. Check API-key/host rejection. Physical print or paid inference
