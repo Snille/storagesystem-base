@@ -135,6 +135,37 @@ test('album-to-session save is checked against current membership, ownership and
   assert.equal(ctx.store.audit().ok, true);
 });
 
+test('unused photos can be taken out of the album; linked photos, stale lists and shared links are refused', async t => {
+  const ctx = await setup(t, (req, res, body) => {
+    if (req.method === 'DELETE' && req.url === '/api/albums/album-1/assets') {
+      res.setHeader('content-type', 'application/json');
+      return res.end(JSON.stringify(body.ids.map(id => ({ id, success: true }))));
+    }
+    respond(req, res, body);
+  });
+  await ctx.configure();
+  const initial = await (await ctx.request('/api/manage/album')).json();
+  const remove = payload => ctx.request('/api/manage/album/remove', { method: 'POST', payload });
+  const box = { box: { boxId: 'box-1', label: 'Screws', currentLocationId: 'A-H1-P1-A' }, session: { boxId: 'box-1', summary: '', itemKeywords: [] },
+    photos: [{ immichAssetId: 'asset-1', photoRole: 'inside' }], photoSourceRevision: initial.sourceRevision };
+  assert.equal((await ctx.request('/api/manage/session', { method: 'POST', payload: box })).status, 200);
+  const before = ctx.store.read();
+  assert.equal((await ctx.request('/api/manage/album/remove', { method: 'POST', payload: { assetIds: ['asset-2'], sourceRevision: initial.sourceRevision }, key: 'read-fixture' })).status, 401);
+  assert.equal((await remove({ assetIds: [], sourceRevision: initial.sourceRevision })).status, 400);
+  assert.equal((await remove({ assetIds: ['asset-2', 'asset-2'], sourceRevision: initial.sourceRevision })).status, 400);
+  assert.equal((await remove({ assetIds: ['asset-2'], sourceRevision: 'stale' })).status, 409);
+  assert.equal((await remove({ assetIds: ['not-in-album'], sourceRevision: initial.sourceRevision })).status, 409);
+  assert.equal((await remove({ assetIds: ['asset-1', 'asset-2'], sourceRevision: initial.sourceRevision })).status, 409);
+  assert.equal(ctx.calls.filter(c => c.method === 'DELETE').length, 0);
+  const done = await remove({ assetIds: ['asset-2'], sourceRevision: initial.sourceRevision });
+  assert.equal(done.status, 200); assert.deepEqual(await done.json(), { removed: ['asset-2'], failed: [] });
+  const call = ctx.calls.find(c => c.method === 'DELETE');
+  assert.deepEqual(call.body, { ids: ['asset-2'] }); assert.equal(call.headers['x-api-key'], 'upstream-fixture-key');
+  assert.deepEqual(ctx.store.read(), before); assert.equal(ctx.store.audit().ok, true);
+  const shared = await ctx.saveSettings({ accessMode: 'shareKey', shareKey: 'share-fixture', albumId: 'album-1' }); assert.equal(shared.status, 200);
+  assert.equal((await remove({ assetIds: ['asset-2'], sourceRevision: (await shared.json()).sourceRevision })).status, 400);
+});
+
 test('removing a current photo releases it to the album and another box while retaining historical references', async t => {
   const ctx = await setup(t, respond); await ctx.configure();
   const album = () => ctx.request('/api/manage/album').then(r => r.json());

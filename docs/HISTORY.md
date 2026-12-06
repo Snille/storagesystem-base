@@ -1,5 +1,14 @@
 # History
 
+## 0.37.0 - 2026-12-06
+
+- The album inbox has a **Remove from album** button. Select unused photos (for example old
+  photos of a box that has new ones) and take them out of the album in one step. The photos
+  stay in the photo library; only the album membership goes. New endpoint
+  `POST /api/manage/album/remove`. Photos linked to a current box session, a storage unit or
+  the album cover are refused. It needs an Immich API key with album edit permission (or a
+  PhotoPrism token); an Immich shared link cannot change the album.
+
 ## 0.36.0 - 2026-12-01
 
 - The web interface uses Snille's WebUI Kit 0.4.3, copied into `web/kit/` and served from

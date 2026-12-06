@@ -39,12 +39,15 @@ export class Catalog {
         throw new InputError(message, 502);
       }
       const chunks = []; let bytes = 0;
-      for await (const chunk of response.body) {
+      for await (const chunk of response.body ?? []) {
         bytes += chunk.length;
         if (bytes > 10 * 1024 * 1024) throw new InputError('Photo source metadata response exceeds 10 MiB.', 502);
         chunks.push(chunk);
       }
-      return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const raw = Buffer.concat(chunks).toString('utf8');
+      // A change request (such as removing photos) may answer with an empty body.
+      if (method === 'DELETE' && !raw.trim()) return null;
+      return JSON.parse(raw);
     } catch (error) {
       if (error instanceof InputError) throw error;
       throw new InputError('Photo source could not be reached or returned invalid metadata.', 502);
@@ -155,6 +158,42 @@ export class Catalog {
       assignedUnits: Object.keys(units).filter(slug => units[slug] === a.id),
       thumbnailUrl: imageUrl(a.id, 'thumbnail'), previewUrl: imageUrl(a.id, 'preview'), originalUrl: imageUrl(a.id, 'original')
     })) };
+  }
+
+  // Takes unused photos out of the configured album. The photos stay in the photo library;
+  // only their album membership is removed. Photos linked to a box, a storage unit or used
+  // as the album cover are refused, so inventory links never point outside the album.
+  async removeFromAlbum(input) {
+    object(input);
+    if (Object.keys(input).some(k => !['assetIds', 'sourceRevision'].includes(k))) throw new InputError('Only assetIds and sourceRevision are accepted.');
+    const ids = input.assetIds;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 500 || ids.some(id => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length) {
+      throw new InputError('assetIds must list 1 to 500 different photo ids.');
+    }
+    const config = this.config();
+    if (!config.albumId) throw new InputError('Choose and save an album in Settings first.', 400);
+    if (config.provider !== 'photoprism' && config.accessMode === 'shareKey') throw new InputError('A shared link cannot change the album. Use an API key with album edit permission.', 400);
+    if (input.sourceRevision !== sourceRevision(config)) throw new InputError('Photo settings changed. Reload the album and try again.', 409);
+    const [assets, cover] = await Promise.all([this.assets(config, { refresh: true }), this.coverAssetId(config, true)]);
+    const inAlbum = new Set(assets.map(a => a.id));
+    if (ids.some(id => !inAlbum.has(id))) throw new InputError('A selected photo is no longer in the album. Refresh the album.', 409);
+    if (ids.includes(cover)) throw new InputError('The album cover is the overview image and cannot be removed here.', 409);
+    // Check links after the album read, right before the change is sent.
+    const data = this.store.read(); const current = new Set(data.boxes.map(b => currentSession(data, b.boxId)?.sessionId));
+    const units = Object.values(this.store.settings().unitPhotos || {});
+    const linked = new Set([...data.photos.filter(p => current.has(p.sessionId)).map(p => p.immichAssetId), ...units]);
+    if (ids.some(id => linked.has(id))) throw new InputError('A selected photo is linked to a box or storage unit. Only unused photos can be removed.', 409);
+    const album = encodeURIComponent(config.albumId); let failed = [];
+    if (config.provider === 'photoprism') {
+      await this.request(config, `/api/v1/albums/${album}/photos`, { method: 'DELETE', body: { photos: ids } });
+    } else {
+      const result = await this.request(config, `/api/albums/${album}/assets`, { method: 'DELETE', body: { ids } });
+      // Immich reports each photo; "not_found" means it was already out of the album.
+      if (Array.isArray(result)) failed = result.filter(r => r && r.success === false && r.error !== 'not_found').map(r => String(r.id));
+    }
+    this.assertCurrent(config);
+    this.cache = null;
+    return { removed: ids.filter(id => !failed.includes(id)), failed };
   }
 
   // The photo of each storage unit, with short-lived image links like the album's.

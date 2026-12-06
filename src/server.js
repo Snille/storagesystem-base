@@ -264,6 +264,7 @@ export function createApp({ store, env = process.env }) {
       if (path === '/api/manage/settings' && method === 'PUT') return json(catalog.settings.save(await body(req)));
       if (path === '/api/manage/albums' && method === 'GET') return json(await catalog.albums());
       if (path === '/api/manage/album' && method === 'GET') return json(await catalog.album(url.searchParams.get('refresh') === 'true'));
+      if (path === '/api/manage/album/remove' && method === 'POST') return json(await catalog.removeFromAlbum(await body(req)));
       if (path === '/api/manage/session' && method === 'POST') return json(withUrls(await catalog.saveSession(await body(req))));
       if (path === '/api/manage/audit' && method === 'GET') { const audit = store.audit(); return json(audit, audit.ok ? 200 : 500); }
       if (path === '/api/manage/export' && method === 'GET') {

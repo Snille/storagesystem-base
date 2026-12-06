@@ -706,6 +706,7 @@ async function showAlbum(fromEditor = false, refresh = false) {
   const generation = ++albumGeneration;
   pickerFromEditor = fromEditor; $('album-error').textContent = '';
   $('create-ai-draft').hidden = fromEditor; $('create-ai-draft').disabled = true;
+  $('remove-from-album').hidden = fromEditor; $('remove-from-album').disabled = true;
   $('album-status').textContent = t('Reading the configured album…'); $('use-photos').disabled = true;
   albumChosen = new Set(); albumState = null; $('album-photos').replaceChildren(); $('selection-count').textContent = t('Select at least one photo to continue.');
   if (!$('album-dialog').open) $('album-dialog').showModal();
@@ -737,11 +738,19 @@ function renderAlbum() {
     card.addEventListener('click', () => {
       if (albumChosen.has(asset.id)) albumChosen.delete(asset.id); else albumChosen.add(asset.id);
       card.setAttribute('aria-pressed', String(albumChosen.has(asset.id)));
-      $('selection-count').textContent = albumChosen.size ? tr('{0} selected.', albumChosen.size) + t(albumChosen.size > 6 ? ' AI drafts accept up to 6 photos; deselect photos to use AI.' : pickerFromEditor ? ' Choose Use selected photos to continue.' : ' Choose Use selected photos or Create AI draft to continue.') : t('Select at least one photo to continue.'); $('use-photos').disabled = !albumChosen.size;
-      $('create-ai-draft').disabled = !albumChosen.size || albumChosen.size > 6;
+      updateAlbumSelection();
     });
     area.append(card);
   }
+}
+
+function updateAlbumSelection() {
+  $('selection-count').textContent = albumChosen.size ? tr('{0} selected.', albumChosen.size) + t(albumChosen.size > 6 ? ' AI drafts accept up to 6 photos; deselect photos to use AI.' : pickerFromEditor ? ' Choose Use selected photos to continue.' : ' Choose Use selected photos or Create AI draft to continue.') : t('Select at least one photo to continue.');
+  $('use-photos').disabled = !albumChosen.size;
+  $('create-ai-draft').disabled = !albumChosen.size || albumChosen.size > 6;
+  // Only unused photos can leave the album; the server checks this again.
+  const unused = albumState?.assets.filter(a => albumChosen.has(a.id)).every(a => !(a.assignedBoxIds.length || a.assignedUnits?.length));
+  $('remove-from-album').disabled = !albumChosen.size || !unused;
 }
 
 $('open-album').addEventListener('click', () => showAlbum());
@@ -761,6 +770,21 @@ $('use-photos').addEventListener('click', () => {
     sessionPhotos.push({ immichAssetId: asset.id, originalFileName: asset.fileName, capturedAt: asset.capturedAt, photoRole: 'inside', thumbnailUrl: asset.thumbnailUrl, previewUrl: asset.previewUrl, originalUrl: asset.originalUrl });
   }
   renderSessionPhotos();
+});
+$('remove-from-album').addEventListener('click', async () => {
+  if (!albumState || !albumChosen.size || pickerFromEditor) return;
+  const ids = [...albumChosen]; const generation = albumGeneration;
+  if (!confirm(tr('Remove {0} photos from the album? The photos stay in the photo library.', ids.length))) return;
+  $('remove-from-album').disabled = true; $('album-error').textContent = '';
+  try {
+    const result = await (await request('album/remove', { method: 'POST', body: JSON.stringify({ assetIds: ids, sourceRevision: albumState.sourceRevision }) })).json();
+    if (generation !== albumGeneration) return;
+    await showAlbum(false, true);
+    if (result.failed.length) $('album-error').textContent = tr('{0} photos could not be removed from the album.', result.failed.length);
+    else message(tr('{0} photos removed from the album.', result.removed.length));
+  } catch (error) {
+    if (generation === albumGeneration) { $('album-error').textContent = t(error.message); updateAlbumSelection(); }
+  }
 });
 $('create-ai-draft').addEventListener('click', () => {
   if (!albumState || !albumChosen.size || albumChosen.size > 6) return;
