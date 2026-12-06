@@ -1,11 +1,26 @@
 # Current status
 
-Reviewed 2026-12-01 against source and live production. Version **0.36.0** is
+Reviewed 2026-12-06 against source and live production. Version **0.37.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.36.0)
+## Latest verification (0.37.0)
+
+Remove-from-album release. LAN and public health 0.37.0; live audit pass (166 boxes,
+273 sessions, 357 photos, 166 places). `POST /api/manage/album/remove` answers 400 to an
+empty body; management refuses an unknown host (403). The production Immich key
+(SECRET_REF `lagersystem/secrets.env :: IMMICH_API_KEY`, MATCH against the runtime key)
+now has `albumAsset.delete`: a removal probe with a random photo id answered 200 with
+`not_found`, so nothing changed in Immich. `verify-container.ps1` and an audit of a private
+pre-update copy pass. Image built from `git archive a0f1037` for linux/amd64, tags
+`0.37.0` and `latest`, digest
+`sha256:29650c2acc5d8d11d7f5ceeda80642654b6cb1893614ca6a2329350bac9c4de6`. Only
+`STORAGE_IMAGE` changed in stack 13 (Portainer 2.45.4). Pre-update backup kept privately
+under `release-0.37.0-20261206`. The button has not yet been pressed on a real photo in
+production.
+
+## Previous verification (0.36.0)
 
 WebUI Kit release (look only; no API or data change). LAN and public health 0.36.0; live
 audit pass (166 boxes, 263 sessions, 337 photos, 166 places). The live page loads
