@@ -53,6 +53,8 @@ test('identity timeouts, busy guard and oversized sources fail closed without ad
   assert.equal(verifier.lastOutcome, 'busy');
   assert.equal(await first, null);
   assert.equal(verifier.busy, false);
+  assert.equal(verifier.lastOutcome, 'timeout');
+  await verifier.warming;
   const count = state.requests.length;
   assert.equal(await verifier.verify('test', { ...box, summary: 'x'.repeat(12001) }), null);
   assert.equal(state.requests.length, count);
@@ -82,4 +84,23 @@ test('negative property constraints cannot be replaced by an opposite or unspeci
   const exact = { ...box, label: 'Trådlös mus', summary: 'Trådlös mus för dator.' };
   state.answer = { supported: true, relation: 'same_item', field: 'summary', quote: exact.summary };
   assert.ok(await verifier.verify('Trådlös mus', exact));
+});
+
+test('a timeout loads the model in the background once, without waiting in the answer', async t => {
+  const { state, config } = await fixture(t); state.delay = 200;
+  const verifier = new IdentityVerifier({ ...config, timeoutMs: 30, warmTimeoutMs: 2000 });
+  assert.equal(await verifier.verify('inspection device', box), null);
+  assert.equal(verifier.lastOutcome, 'timeout');
+  assert.ok(verifier.warming, 'a warm-up runs after the timeout');
+  // A second timeout while the warm-up runs does not start another one.
+  assert.equal(await verifier.verify('inspection device', box), null);
+  await verifier.warming;
+  const warmups = state.requests.filter(r => r.input.max_tokens === 1);
+  assert.equal(warmups.length, 1);
+  assert.deepEqual(warmups[0].input.messages, [{ role: 'user', content: 'OK' }]);
+  assert.equal(warmups[0].input.model, 'fixture');
+  assert.equal(verifier.warming, null);
+  // Once the model answers in time, verification works again.
+  state.delay = 0;
+  assert.equal((await verifier.verify('inspection device', box))?.boxId, 'CURRENT');
 });

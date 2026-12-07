@@ -271,15 +271,24 @@ $('speak-again').addEventListener('click', () => speak(speechText));
 let renderGeneration = 0;
 async function render() {
   const generation = ++renderGeneration;
-  $('search-answer').hidden = true;
+  $('search-answer').hidden = true; $('boxes').classList.remove('searching');
   const query = $('search').value.trim(); const location = $('location').value;
   let visible = boxes; let answer = ''; let settled = false;
   // Use the application search service for the same matching as REST and MCP.
   if (query) {
     // The management listing includes full box data, but public search may use a different key.
     // A management search endpoint keeps the read API key separate from this tab's key.
+    // A search that waits on the semantic service can take many seconds: say so, and dim the
+    // old list, so an old result is never read as the answer. Quick searches show nothing.
+    const busy = setTimeout(() => {
+      if (generation !== renderGeneration) return;
+      $('result-count').textContent = tr('Searching for “{0}”…', query); $('boxes').classList.add('searching');
+      $('search-go').setAttribute('aria-busy', 'true');
+    }, 300);
+    const done = () => { clearTimeout(busy); if (generation === renderGeneration) { $('boxes').classList.remove('searching'); $('search-go').setAttribute('aria-busy', 'false'); } };
     try {
       const result = await (await request(`search?q=${encodeURIComponent(query)}`)).json();
+      done();
       visible = result.matches;
       if (generation === renderGeneration && !location && result.source === 'semantic') {
         $('search-answer').textContent = result.answer; $('search-answer').hidden = false; answer = result.answer;
@@ -287,7 +296,7 @@ async function render() {
         settled = result.decision === 'answer' || result.choicesListed === true;
       }
     }
-    catch (error) { message(error.message, true); return; }
+    catch (error) { done(); message(error.message, true); return; }
   }
   await refreshPointerPlaces(); await refreshSpeech();
   if (generation !== renderGeneration) return;

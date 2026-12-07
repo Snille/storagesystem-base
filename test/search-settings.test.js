@@ -282,7 +282,7 @@ test('runtime identity busy and timeout outcomes abstain without overlapping ver
   await until(() => service.status().state === 'ready');
   state.verificationDelay = 200;
   const timedOut = await service.preview({ query: 'joining electronics', revision: view.revision }, 'sv');
-  assert.equal(timedOut.decision, 'no_supported_match'); assert.equal(timedOut.verification.outcome, 'unavailable');
+  assert.equal(timedOut.decision, 'no_supported_match'); assert.equal(timedOut.verification.outcome, 'timeout');
 });
 
 test('ordinary semantic search activation is explicit, validated and retained by older clients', async t => {

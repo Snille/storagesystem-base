@@ -15,13 +15,31 @@ function oneEditApart(a, b) {
   return edits + Number(i < a.length || j < b.length) <= 1;
 }
 
+// Loading a local model can take far longer than one answer may wait (Ollama01 needs about
+// 40 s for qwen3-vl from disk). An aborted request also aborts the load, so a model that was
+// unloaded would never come back. After a timeout one small request loads it in the background.
+export const WARM_TIMEOUT_MS = 180000;
+
 export class IdentityVerifier {
-  constructor({ baseUrl, apiKey = '', model, timeoutMs = 15000 }) {
+  constructor({ baseUrl, apiKey = '', model, timeoutMs = 15000, warmTimeoutMs = WARM_TIMEOUT_MS }) {
     const url = new URL(baseUrl);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
       || typeof model !== 'string' || !model.trim() || !Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 90000) throw new Error('Invalid identity verifier configuration.');
     this.baseUrl = baseUrl.replace(/\/+$/, ''); this.apiKey = apiKey; this.model = model;
     this.timeoutMs = timeoutMs; this.busy = false; this.lastOutcome = null;
+    this.warmTimeoutMs = warmTimeoutMs; this.warming = null;
+  }
+
+  // One request at a time; its answer is not used. Returns the running warm-up.
+  warm() {
+    if (this.warming) return this.warming;
+    this.warming = fetch(`${this.baseUrl}/chat/completions`, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(this.warmTimeoutMs),
+      headers: { 'content-type': 'application/json', ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}) },
+      body: JSON.stringify({ model: this.model, temperature: 0, max_tokens: 1, chat_template_kwargs: { enable_thinking: false },
+        messages: [{ role: 'user', content: 'OK' }] })
+    }).then(response => response.body?.cancel()).catch(() => {}).finally(() => { this.warming = null; });
+    return this.warming;
   }
 
   async verify(query, box, confirmedIntent) {
@@ -83,7 +101,10 @@ export class IdentityVerifier {
       this.lastOutcome = 'supported';
       return { query, boxId: box.boxId, sessionId: box.sessionId, field: result.field, quote: result.quote,
         ...(confirmedIntent ? { confirmedIntent } : {}) };
-    } catch { return null; }
+    } catch (error) {
+      if (error?.name === 'TimeoutError') { this.lastOutcome = 'timeout'; this.warm(); }
+      return null;
+    }
     finally { this.busy = false; }
   }
 }

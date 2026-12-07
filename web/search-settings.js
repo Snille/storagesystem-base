@@ -234,7 +234,7 @@ export function mountSearchSettings(request, message) {
         rule_evidence_missing: 'A selected box no longer supports this rule. Review its contents.' };
       if (reasons[result.reason]) $('search-preview-meta').textContent += ` · ${t(reasons[result.reason])}`;
       const verificationOutcomes = { supported: 'Identity supported by current inventory', unsupported: 'Item identity was not supported',
-        unavailable: 'Identity verification unavailable or timed out', invalid: 'Invalid identity response', busy: 'Identity verifier busy', oversized: 'Inventory text exceeds the verification limit' };
+        unavailable: 'Identity verification unavailable or timed out', timeout: 'Identity verification timed out; the model is loading in the background', invalid: 'Invalid identity response', busy: 'Identity verifier busy', oversized: 'Inventory text exceeds the verification limit' };
       if (verificationOutcomes[result.verification?.outcome]) $('search-preview-meta').textContent += ` · ${t(verificationOutcomes[result.verification.outcome])}`;
       $('search-preview-matches').replaceChildren(...result.matches.map(box => node('li', `${box.label} · ${location(box)}`)));
       $('search-preview-result').hidden = false; status(t('Preview complete. No inventory was changed.'));

@@ -66,3 +66,16 @@ input[readonly]{color:var(--muted);cursor:default}button[aria-busy="true"]{curso
 
 #background-settings,#accent-settings{margin-top:28px}
 .settings-menu{position:relative}.settings-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:4px;min-width:220px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.settings-menu-list[hidden]{display:none}.settings-menu-list button{justify-content:flex-start;width:100%;border-color:transparent;text-align:left}
+/* Overview title and its buttons on one line, the buttons no taller than the title. */
+.overview-heading{margin-bottom:14px}.overview-heading h2{margin:0}.overview-heading .actions{gap:8px}
+/* Buttons in the search row are as tall as the fields beside them. */
+.toolbar>button{min-height:40px;height:40px;padding:0 16px;margin:0 0 5px}
+#speak-again{margin:0 0 18px}#search-answer:not([hidden])+#speak-again{margin-top:4px}
+/* Inventory totals: one row of six under the overview. */
+main .stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+main .stats div,main .stats div:nth-child(3n),main .stats div:nth-child(2n){border-right:1px solid var(--line);border-bottom:0;padding:18px 20px}
+main .stats div:last-child{border-right:0}
+main .stats span{font-size:14px}main .stats small{font-size:12px}
+@media(max-width:1100px){main .stats{grid-template-columns:repeat(3,minmax(0,1fr))}main .stats div:nth-child(3n){border-right:0}main .stats div:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:600px){main .stats{grid-template-columns:1fr 1fr}main .stats div:nth-child(3n){border-right:1px solid var(--line)}main .stats div:nth-child(2n){border-right:0}main .stats div:nth-child(-n+4){border-bottom:1px solid var(--line)}main .stats div:nth-child(n+5){border-bottom:0}}
+.grid.searching{opacity:.4;pointer-events:none;transition:opacity .2s}

@@ -1,5 +1,22 @@
 # History
 
+## 0.39.0 - 2026-12-07
+
+- **AI assistance** moved into the **Settings** menu.
+- Layout: the inventory totals are one row of six under the workshop overview, with larger
+  labels and no INVENTORY heading. The overview buttons sit on the title line and are as
+  tall as the title. **Search now** and **Refresh** are as tall as the fields beside them,
+  and **Refresh** and **Read aloud again** are solid Kit buttons. **Read aloud again** has
+  space above the results.
+- While a search waits, the page says **Searching for “…”…** and dims the old list, so an old
+  result is not read as the answer.
+- Identity verification loads its model again by itself. On 2026-12-07 qwen3-vl was not
+  loaded on Ollama01; loading takes about 42 s, but each search gave up after 15 s and the
+  abort also stopped the load. Every search without a literal match then waited 15 s and
+  answered "no supported match" (for example "Små skruvar", which is in Miniskruvar). Now a
+  timeout starts one background request (up to 180 s) that loads the model, and the outcome
+  is reported as `timeout` instead of `unavailable`.
+
 ## 0.38.0 - 2026-12-07
 
 - With **Read aloud** on, the web search runs only on Enter or the new **Search now** button,
