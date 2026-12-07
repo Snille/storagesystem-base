@@ -11,9 +11,9 @@ default and a light theme from the button at the top right.
 
 For the next development session, start with [current state and continuation notes](docs/STATUS.md) and [the prioritized backlog](TODO.md).
 
-This application has been **production since 2026-10-25**. Version **0.38.0** is
+This application has been **production since 2026-10-25**. Version **0.39.0** is
 running in Portainer and at `verkstad.snille.net` / `hylla.snille.net`; [VERSION](VERSION)
-is the single application version source (currently **0.38.0**). The previous application was
+is the single application version source (currently **0.39.0**). The previous application was
 removed on 2026-11-15; its source remains in its own Git repository. This repository has independent Git history.
 
 Implemented: box inventory/session history, Immich album/photo workflows, reviewed

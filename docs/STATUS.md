@@ -1,11 +1,27 @@
 # Current status
 
-Reviewed 2026-12-07 against source and live production. Version **0.38.0** is
+Reviewed 2026-12-07 against source and live production. Version **0.39.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.38.0)
+## Latest verification (0.39.0)
+
+Layout and verifier warm-up release. LAN and public health 0.39.0; live audit pass (166
+boxes, 275 sessions, 361 photos, 166 places). The served page has AI assistance in the
+Settings menu and the totals row under the overview. "Små skruvar" answers with Miniskruvar
+(G, Hylla 4, 3A) in 1.3 s; qwen3-vl and bge-m3 are both loaded on Ollama01. Before the fix
+the same search waited 15.5 s and answered no supported match, because the unloaded model
+needs about 42 s to load and each timeout aborted the load. The background warm-up after a
+timeout has not yet run in production. Management refuses an unknown host (403); public
+search without a key answers 401. `verify-container.ps1` and an audit of a private
+pre-update copy pass. Image built from `git archive 5fda5d9` for linux/amd64, tags
+`0.39.0` and `latest`, digest
+`sha256:87232b0dbfbe28512628f6341a27cecf5736b6769a77d93625837c7a589eadcb`. Only
+`STORAGE_IMAGE` changed in stack 13 (Portainer 2.45.4). Pre-update backup kept privately
+under `release-0.39.0-20261207`.
+
+## Previous verification (0.38.0)
 
 Read-aloud and Settings release. LAN and public health 0.38.0; live audit pass (166 boxes,
 275 sessions, 361 photos, 166 places). The served page has the Settings menu, the
