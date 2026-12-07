@@ -83,7 +83,12 @@ The recorded release lives under `/opt/ollama/0.40.6`; models live under
 raised its memory limit to 14 GiB inside the 16 GiB LXC. Cloud features are disabled.
 
 The service permits two loaded models since the vision deployment. A startup
-warm-up unit preloads embeddings; the first vision request can still incur loading/JIT. Keep-alive is indefinite. `ollama ps` reports
+warm-up unit (`ollama-warmup`) preloads `bge-m3:cpu4` and, since 2026-12-07,
+`qwen3-vl:8b-instruct-16k` (timeout 480 s). Loading Qwen takes about 40 s when Ollama
+disables mmap under host memory pressure; Storage System's 15 s verification timeout aborted
+that load from 2026-11-28 to 2026-12-07, so semantic-only searches answered no match. Keep-alive
+is indefinite. Access for diagnosis: `ssh ollama01` (account `mimer`, key only, passwordless
+sudo, `systemd-journal` group). `ollama ps` reports
 100% GPU on TowerCube. The original CPU build was verified on MiniCube.
 
 `bge-m3:cpu4` uses `PARAMETER num_thread 4`; the name is preserved for Mimers
