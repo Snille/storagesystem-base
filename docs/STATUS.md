@@ -1,11 +1,25 @@
 # Current status
 
-Reviewed 2026-12-06 against source and live production. Version **0.37.0** is
+Reviewed 2026-12-07 against source and live production. Version **0.38.0** is
 published and deployed to Portainer, with ordinary semantic search enabled.
 VERSION owns the source version; TODO contains outstanding work. History preserves
 release evidence and Deployment describes update/backup/rollback procedures.
 
-## Latest verification (0.37.0)
+## Latest verification (0.38.0)
+
+Read-aloud and Settings release. LAN and public health 0.38.0; live audit pass (166 boxes,
+275 sessions, 361 photos, 166 places). The served page has the Settings menu, the
+**Search now** button and the Read aloud page. `GET /api/manage/speech` lists 16 voices and
+`speed` 1; `PUT /api/manage/speech/settings` refuses speed 3 (400); a browser speech request
+returned a WAV. Management refuses an unknown host (403); public search without a key
+answers 401. `verify-container.ps1` and an audit of a private pre-update copy pass. Image
+built from `git archive ee69a2f` for linux/amd64, tags `0.38.0` and `latest`, digest
+`sha256:4a43ec20933749ee2d47ce93e7611436858952e5da1bec5951452bb842940356`. Only
+`STORAGE_IMAGE` changed in stack 13 (Portainer 2.45.4). Pre-update backup kept privately
+under `release-0.38.0-20261207`. Search on Enter and a changed speed have not yet been
+heard in the workshop.
+
+## Previous verification (0.37.0)
 
 Remove-from-album release. LAN and public health 0.37.0; live audit pass (166 boxes,
 273 sessions, 357 photos, 166 places). `POST /api/manage/album/remove` answers 400 to an
