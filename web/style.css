@@ -65,3 +65,4 @@ input[readonly]{color:var(--muted);cursor:default}button[aria-busy="true"]{curso
 .box-card-wrap{position:relative;display:flex}.box-card-wrap>.box-card{flex:1;min-width:0}.point-button{position:absolute;bottom:19px;left:19px;padding:4px 6px;min-height:0;line-height:1}.point-button svg{width:16px;height:16px}.box-card-wrap.pointable .place{padding-left:34px}
 
 #background-settings,#accent-settings{margin-top:28px}
+.settings-menu{position:relative}.settings-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:4px;min-width:220px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}.settings-menu-list[hidden]{display:none}.settings-menu-list button{justify-content:flex-start;width:100%;border-color:transparent;text-align:left}

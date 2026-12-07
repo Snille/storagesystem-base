@@ -1,5 +1,18 @@
 # History
 
+## 0.38.0 - 2026-12-07
+
+- With **Read aloud** on, the web search runs only on Enter or the new **Search now** button,
+  and the answer is read at once. Before, each pause in the typing started a search and
+  speech on half a word (the search log showed one search per letter). With read-aloud off,
+  the search still follows the typing. Enter with the same words searches and reads again.
+- **Search & answers → Read aloud** sets the speech speed (0.5–2.0, default 1.0). It is saved
+  in the app settings (`speech.speed`) and sent to wyoming-tts-serve as a `[fart:x]` tag.
+  New endpoint `PUT /api/manage/speech/settings`; `GET /api/manage/speech` also returns `speed`.
+  Home Assistant players do not get the tag.
+- A **Settings** menu now holds **Photo settings**, **Search & answers**, **Security** and
+  **Appearance**. The buttons on the top row are solid Kit buttons instead of transparent ones.
+
 ## 0.37.0 - 2026-12-06
 
 - The album inbox has a **Remove from album** button. Select unused photos (for example old

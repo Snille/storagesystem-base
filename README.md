@@ -95,7 +95,7 @@ Search supports Swedish word endings, reference RC/car synonyms, short adjacent-
 
 ## Photo setup and album workflow
 
-After opening the inventory, choose **Photo settings**. Enter the Immich or PhotoPrism server URL (without `/api`), the access mode and a read-only key/token. **Save & load albums**, choose an album, then **Save settings**. API keys are stored in the runtime database but are never returned by the settings endpoint. Blank key fields retain existing credentials; clearing requires an explicit checkbox. Changing server/provider/access mode clears credentials. Existing photo references prevent switching to a different server/provider, because legacy asset IDs do not identify their originating server.
+After opening the inventory, choose **Settings → Photo settings**. The **Settings** menu also holds **Search & answers**, **Security** and **Appearance**. Enter the Immich or PhotoPrism server URL (without `/api`), the access mode and a read-only key/token. **Save & load albums**, choose an album, then **Save settings**. API keys are stored in the runtime database but are never returned by the settings endpoint. Blank key fields retain existing credentials; clearing requires an explicit checkbox. Changing server/provider/access mode clears credentials. Existing photo references prevent switching to a different server/provider, because legacy asset IDs do not identify their originating server.
 
 For Immich, use a dedicated service account with a key granting `album.read`, `asset.read`, `asset.view` and `asset.download`. Its album must be accessible to that account; when another user owns it, share it with the service account as a viewer. A public shared link is not required for API-key mode. Immich shared-link mode is also supported using its key. PhotoPrism uses a Bearer access token.
 
@@ -244,8 +244,10 @@ storagesystem-ha 1.0.9).
 
 Optional. A web search can read its first result aloud: the shared answer, or the box
 name and place. Choose where under **Read aloud** next to the search field; each browser
-remembers its choice, and **Off** is the default. Like the laser, it waits until the
-search has not changed for 1.2 seconds. **Read aloud again** repeats it. When the search
+remembers its choice, and **Off** is the default. While read-aloud is on, the page does
+not search while you type: press Enter or **Search now**, and the answer is read at once.
+This stops speech from starting on half a word. With read-aloud off, the list follows the
+typing as before. **Read aloud again** repeats the answer. When the search
 finds several kinds, the page lists them with their places instead of asking which one,
 because a web search cannot take a reply.
 
@@ -259,6 +261,11 @@ because a web search cannot take a reply.
   calls HA's `tts.speak`; the token never reaches the browser.
 
 The browser talks only to this app (`GET`/`POST /api/manage/speech`, management access).
+
+**Search & answers → Read aloud** sets the speech speed, 0.5 to 2.0 (`PUT /api/manage/speech/settings`).
+It is saved in the app settings and applies to every browser. At 1.0 the text goes to the
+Wyoming server unchanged; any other speed is sent as a `[fart:x]` tag, which wyoming-tts-serve
+reads. Home Assistant players do not get the tag, because another TTS engine could read it aloud.
 
 ## Overview and storage-unit photos
 

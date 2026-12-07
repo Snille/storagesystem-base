@@ -73,7 +73,7 @@ const post = body => ({ method: 'POST', headers: { 'content-type': 'application/
 
 test('read-aloud is off without configuration and needs management access', async t => {
   const request = await setup(t, {});
-  assert.deepEqual(await (await request('/api/manage/speech')).json(), { browser: false, homeAssistant: false, available: true, players: [], voices: [], defaultVoice: '' });
+  assert.deepEqual(await (await request('/api/manage/speech')).json(), { browser: false, homeAssistant: false, available: true, players: [], voices: [], defaultVoice: '', speed: 1 });
   assert.equal((await request('/api/manage/speech', post({ text: 'Hej', player: 'browser' }))).status, 503);
   assert.equal((await request('/api/manage/speech', post({ text: 'Hej', player: 'media_player.workshop' }))).status, 503);
   assert.equal((await request('/api/manage/speech', { headers: { 'x-api-key': 'public-test-key' } })).status, 401);
@@ -114,7 +114,7 @@ test('Home Assistant players are listed and speak through tts.speak with the tok
   const request = await setup(t, { HA_URL: `${ha.url}/`, HA_TOKEN: 'ha-test-token', HA_TTS_ENTITY: 'tts.tts_serve' });
   const view = await (await request('/api/manage/speech')).json();
   assert.deepEqual(view, { browser: false, homeAssistant: true, available: true,
-    players: [{ id: 'media_player.office', name: 'Office' }, { id: 'media_player.workshop', name: 'Workshop' }], voices: [], defaultVoice: '' });
+    players: [{ id: 'media_player.office', name: 'Office' }, { id: 'media_player.workshop', name: 'Workshop' }], voices: [], defaultVoice: '', speed: 1 });
   assert.ok(!JSON.stringify(view).includes('ha-test-token'));
   const response = await request('/api/manage/speech', post({ text: 'Hej', player: 'media_player.workshop' }));
   assert.equal(response.status, 200); assert.deepEqual(await response.json(), { ok: true });
@@ -140,4 +140,19 @@ test('the Wyoming address is checked', () => {
   assert.equal(parseWyomingUrl(''), null);
   assert.throws(() => parseWyomingUrl('http://10.0.0.48'));
   assert.throws(() => parseWyomingUrl('tcp://host:99999'));
+});
+
+test('a saved speed is sent to the Wyoming bridge as a [fart:x] tag', async t => {
+  const wyoming = await fakeWyoming(t);
+  const request = await setup(t, { TTS_WYOMING_URL: wyoming.url });
+  assert.equal((await (await request('/api/manage/speech')).json()).speed, 1);
+  // Speed 1.0 sends the text unchanged.
+  await request('/api/manage/speech', post({ text: 'Hej', player: 'browser' }));
+  const put = body => ({ ...post(body), method: 'PUT' });
+  for (const speed of [0.4, 2.1, '0.9', null]) assert.equal((await request('/api/manage/speech/settings', put({ speed }))).status, 400, String(speed));
+  assert.deepEqual(await (await request('/api/manage/speech/settings', put({ speed: 0.85 }))).json(), { speed: 0.85 });
+  assert.equal((await (await request('/api/manage/speech')).json()).speed, 0.85);
+  await request('/api/manage/speech', post({ text: 'Hej', player: 'browser' }));
+  assert.deepEqual(wyoming.requests.filter(r => r.type === 'synthesize').map(r => r.data.text), ['Hej', '[fart:0.85] Hej']);
+  assert.equal((await request('/api/manage/speech/settings', { ...put({ speed: 1 }), headers: { 'content-type': 'application/json', 'x-api-key': 'public-test-key' } })).status, 401);
 });

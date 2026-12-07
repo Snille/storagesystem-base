@@ -216,7 +216,7 @@ async function refreshSpeech() {
     for (const name of view.voices || []) voice.append(new Option(voiceName(name), name));
     voice.value = [...voice.options].some(option => option.value === savedVoice) ? savedVoice : '';
     speechVoices = (view.voices || []).length;
-    showVoice();
+    showVoice(); showSearchMode();
     speechReady = true;
   } catch { $('speak-label').hidden = true; }
 }
@@ -240,17 +240,25 @@ function spokenResult(answer, first) {
   if (answer) return answer;
   return first ? `${first.label}: ${Object.values(first.location || {}).filter(Boolean).join(', ')}.` : '';
 }
-// Like the laser, wait until the search has stopped changing before speaking.
+// With read-aloud on, a search runs only on Enter or the Search button, so speech never starts
+// on half a word. With it off, the list follows the typing as before.
+const searchOnEnter = () => Boolean($('speak-player').value);
+function showSearchMode() {
+  const manual = searchOnEnter();
+  $('search-go').hidden = !manual;
+  $('search').placeholder = manual ? t('Type, then press Enter to search…') : t('Search contents, box names, or locations…');
+}
+// Live search waits until the search has stopped changing before speaking; a search on Enter speaks at once.
 function speakFirst(query, text) {
   clearTimeout(speechTimer); speechText = text;
   $('speak-again').hidden = !$('speak-player').value || !text;
   if (!query || !text || !$('speak-player').value) return;
   const wanted = `${$('speak-player').value}\n${$('speak-voice').value}\n${query}\n${text}`;
   if (wanted === lastSpoken) return;
-  speechTimer = setTimeout(() => { lastSpoken = wanted; speak(text); }, 1200);
+  speechTimer = setTimeout(() => { lastSpoken = wanted; speak(text); }, searchOnEnter() ? 0 : 1200);
 }
 $('speak-player').addEventListener('change', () => {
-  localStorage.setItem('speak-player', $('speak-player').value); lastSpoken = ''; stopSpeech(); showVoice();
+  localStorage.setItem('speak-player', $('speak-player').value); lastSpoken = ''; stopSpeech(); showVoice(); showSearchMode();
   if (!$('speak-player').value) $('speak-again').hidden = true;
 });
 // A new voice is heard at once on the current result.
@@ -511,7 +519,12 @@ $('box-form').addEventListener('submit', async event => {
   finally { $('save').disabled = false; $('save').setAttribute('aria-busy', 'false'); }
 });
 let timer;
-$('search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 150); });
+// An emptied field still shows every box at once, also when searching on Enter.
+$('search').addEventListener('input', () => { clearTimeout(timer); if (!searchOnEnter() || !$('search').value.trim()) timer = setTimeout(render, 150); });
+// Enter, or the Search button, searches again and reads the answer again, also for the same words.
+function searchNow() { clearTimeout(timer); lastSpoken = ''; render(); }
+$('search').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); searchNow(); } });
+$('search-go').addEventListener('click', searchNow);
 // Voice search uses the browser's own speech recognition; the button stays hidden where it is missing.
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SpeechRecognition) {
@@ -678,6 +691,20 @@ async function saveSettings() {
 }
 
 $('open-settings').addEventListener('click', () => showSettings().catch(e => message(e.message, true)));
+// Settings collects the photo, search, security and appearance dialogs in one menu.
+// Each item keeps its own button and dialog; choosing one closes the menu first.
+function settingsMenu(open) {
+  $('settings-menu').hidden = !open; $('open-settings-menu').setAttribute('aria-expanded', String(open));
+  if (open) $('settings-menu').querySelector('button').focus();
+}
+$('open-settings-menu').addEventListener('click', () => settingsMenu($('settings-menu').hidden));
+$('settings-menu').addEventListener('click', event => { if (event.target.closest('button')) settingsMenu(false); }, true);
+document.addEventListener('click', event => { if (!$('settings-menu').hidden && !event.target.closest('.settings-menu')) settingsMenu(false); });
+$('settings-menu').addEventListener('keydown', event => {
+  const items = [...$('settings-menu').querySelectorAll('button')]; const at = items.indexOf(document.activeElement);
+  if (event.key === 'Escape') { settingsMenu(false); $('open-settings-menu').focus(); }
+  else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+});
 $('close-settings').addEventListener('click', () => { $('settings-dialog').close(); $('settings-form').elements.apiKey.value = ''; $('settings-form').elements.shareKey.value = ''; });
 $('settings-dialog').addEventListener('close', () => { $('settings-form').elements.apiKey.value = ''; $('settings-form').elements.shareKey.value = ''; });
 $('settings-form').elements.provider.addEventListener('change', credentialFields);

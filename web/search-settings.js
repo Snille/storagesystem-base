@@ -32,12 +32,19 @@ export function mountSearchSettings(request, message) {
     if (dirty) { generation++; $('search-preview-result').hidden = true; }
   }
   function page(name) {
-    for (const id of ['history', 'rules', 'model', 'preview']) $(`search-page-${id}`).hidden = name !== id;
+    for (const id of ['history', 'rules', 'model', 'preview', 'speech']) $(`search-page-${id}`).hidden = name !== id;
     for (const button of document.querySelectorAll('[data-search-page]')) {
       const active = button.dataset.searchPage === name; button.classList.toggle('ghost', !active);
       if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
     if (name === 'history') loadHistory();
+    if (name === 'speech') loadSpeech();
+  }
+  // The read-aloud speed is saved on the server and used for every browser.
+  async function loadSpeech() {
+    $('speech-settings-status').textContent = '';
+    try { $('speech-speed').value = String((await api('speech')).speed ?? 1); }
+    catch (error) { $('speech-settings-status').textContent = error.message; }
   }
   async function loadHistory(before) {
     const token = ++historyGeneration;
@@ -155,6 +162,13 @@ export function mountSearchSettings(request, message) {
   $('close-search-settings').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { generation++; historyGeneration++; clearTimeout(timer); $('search-key').value = ''; $('search-verification-key').value = ''; });
   $('search-history-filter').addEventListener('submit', event => { event.preventDefault(); loadHistory(); });
+  $('speech-settings-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      const { speed } = await api('speech/settings', { speed: Number($('speech-speed').value) }, 'PUT');
+      $('speech-speed').value = String(speed); $('speech-settings-status').textContent = tr('Speech speed saved: {0}.', speed);
+    } catch (error) { $('speech-settings-status').textContent = error.message; }
+  });
   $('search-history-source').addEventListener('change', () => loadHistory());
   $('search-history-newest').addEventListener('click', () => loadHistory());
   $('search-history-older').addEventListener('click', () => { if (historyNext) loadHistory(historyNext); });

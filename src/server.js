@@ -14,7 +14,7 @@ import { Printing } from './printing.js';
 import { RestoreService } from './restore.js';
 import { PointerLink } from './pointer.js';
 import { choicesAnswer } from './answer-policy.js';
-import { SpeechLink } from './speech.js';
+import { SpeechLink, speechSpeed } from './speech.js';
 import { InputError, object, text } from './validation.js';
 import { equal, requestKey, publicKey, assetUrl, signature } from './auth.js';
 import { handleMcp } from './mcp.js';
@@ -76,7 +76,7 @@ export function createApp({ store, env = process.env }) {
   const printing = new Printing(inventory, { env });
   const restoring = new RestoreService(store);
   const pointer = new PointerLink(env);
-  const speech = new SpeechLink(env);
+  const speech = new SpeechLink(env, { speed: () => speechSpeed(store.settings()) });
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -242,7 +242,12 @@ export function createApp({ store, env = process.env }) {
       }
       if (path === '/api/manage/pointer' && method === 'GET') return json(await pointer.view());
       if (path === '/api/manage/pointer/point-at' && method === 'POST') return json(await pointer.pointAt(object(await body(req))));
-      if (path === '/api/manage/speech' && method === 'GET') return json(await speech.view());
+      if (path === '/api/manage/speech' && method === 'GET') return json({ ...(await speech.view()), speed: speechSpeed(store.settings()) });
+      if (path === '/api/manage/speech/settings' && method === 'PUT') {
+        const input = object(await body(req));
+        store.writeSettings({ speech: { speed: input.speed } });
+        return json({ speed: speechSpeed(store.settings()) });
+      }
       if (path === '/api/manage/speech' && method === 'POST') {
         const audio = await speech.speak(object(await body(req)));
         if (!audio) return json({ ok: true });

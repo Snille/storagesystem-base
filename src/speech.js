@@ -109,15 +109,27 @@ export function wyomingVoices(target, timeoutMs) {
   }, timeoutMs);
 }
 
+// The read-aloud speed, saved in the app settings. 1.0 is the voice's own speed.
+export const DEFAULT_SPEED = 1;
+export function speechSpeed(settings) {
+  const speed = settings?.speech?.speed;
+  return typeof speed === 'number' && speed >= 0.5 && speed <= 2 ? speed : DEFAULT_SPEED;
+}
+// wyoming-tts-serve reads a [fart:x] tag as the speed of the text after it. At 1.0 no tag is
+// sent, so the audio stays untouched.
+export function withSpeed(text, speed) {
+  return speed === DEFAULT_SPEED ? text : `[fart:${Number(speed.toFixed(2))}] ${text}`;
+}
+
 export class SpeechLink {
-  constructor(env = process.env, { timeoutMs = 20000 } = {}) {
+  constructor(env = process.env, { timeoutMs = 20000, speed = () => DEFAULT_SPEED } = {}) {
     this.wyoming = parseWyomingUrl(env.TTS_WYOMING_URL);
     this.voice = (env.TTS_VOICE || '').trim();
     this.haUrl = (env.HA_URL || '').trim().replace(/\/+$/, '');
     this.haToken = (env.HA_TOKEN || '').trim();
     this.haTts = (env.HA_TTS_ENTITY || '').trim();
     this.allowedPlayers = (env.HA_MEDIA_PLAYERS || '').split(',').map(id => id.trim()).filter(Boolean);
-    this.timeoutMs = timeoutMs; this.cache = null;
+    this.timeoutMs = timeoutMs; this.cache = null; this.speed = speed;
   }
   get haEnabled() { return Boolean(this.haUrl && this.haToken && this.haTts); }
   async ha(path, body) {
@@ -167,7 +179,8 @@ export class SpeechLink {
       // A chosen voice must be one the server lists; empty means TTS_VOICE or the server default.
       const voice = typeof input?.voice === 'string' ? input.voice.trim() : '';
       if (voice && !(await this.view()).voices.includes(voice)) throw new InputError('Choose a listed voice.');
-      return wyomingSynthesize(this.wyoming, text, voice || this.voice, this.timeoutMs);
+      // The speed tag is for the Wyoming bridge only; a Home Assistant TTS engine could read it aloud.
+      return wyomingSynthesize(this.wyoming, withSpeed(text, this.speed()), voice || this.voice, this.timeoutMs);
     }
     if (!this.haEnabled) throw new InputError('Home Assistant players are not configured.', 503);
     if (!(await this.view()).players.some(item => item.id === player)) throw new InputError('Choose a listed player.');

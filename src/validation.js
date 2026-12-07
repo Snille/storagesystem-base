@@ -91,6 +91,11 @@ export function validateSettings(settings) {
   if (settings.labelService !== undefined) validateLabelService(settings.labelService);
   if (settings.labelTemplates !== undefined) validateLabelTemplates(settings.labelTemplates);
   if (settings.unitPhotos !== undefined) validateUnitPhotos(settings.unitPhotos);
+  if (settings.speech !== undefined) {
+    object(settings.speech, 'speech');
+    const speed = settings.speech.speed;
+    if (typeof speed !== 'number' || !Number.isFinite(speed) || speed < 0.5 || speed > 2) throw new InputError('Speech speed must be between 0.5 and 2.0.');
+  }
   for (const [section, fields] of Object.entries({
     appearance: ['language'], security: ['publicApiKey', 'appBaseUrl'],
     immich: ['provider', 'baseUrl', 'accountLabel', 'accessMode', 'apiKey', 'shareKey', 'albumId']
